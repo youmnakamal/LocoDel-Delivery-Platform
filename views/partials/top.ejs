@@ -1,0 +1,115 @@
+<%- include('head') %>
+<body class="role-<%= user.role %>">
+<% if (user.role === 'customer') { %><%- include('bday-pop') %><% } %>
+<%
+  const role = user.role;
+  const navs = {
+    admin: [
+      { href: '/admin', icon: 'gauge', label: 'Dashboard' },
+      { href: '/admin/businesses', icon: 'store', label: 'Businesses', badge: typeof pendingCount !== 'undefined' && pendingCount ? pendingCount : null },
+      { href: '/admin/customers', icon: 'users', label: 'Customers' },
+      { href: '/admin/vouchers', icon: 'ticket-percent', label: 'Vouchers' },
+      { href: '/admin/zones', icon: 'map', label: 'Zones' },
+      { href: '/admin/support', icon: 'headset', label: 'Support', badge: typeof supportCount !== 'undefined' && supportCount ? supportCount : null },
+      (typeof isSuper !== 'undefined' && isSuper) ? { href: '/admin/admins', icon: 'shield-check', label: 'Admins' } : null,
+      { group: 'Insights' },
+      { href: '/admin/insights/zones', icon: 'chart-column', label: 'Zone comparison' },
+      { href: '/admin/insights/revenue', icon: 'banknote', label: 'Revenue of a day' },
+      { href: '/admin/insights/riders', icon: 'bike', label: 'Riders' },
+      { href: '/admin/insights/market', icon: 'shopping-basket', label: 'Market' }
+    ],
+    partner: [
+      { href: '/partner', icon: 'store', label: 'My business' },
+      { href: '/partner/business', icon: 'clipboard-pen', label: (typeof biz !== 'undefined' && biz && biz.status !== 'Rejected') ? 'Business details' : 'Register business' },
+      (typeof biz !== 'undefined' && biz) ? { href: '/partner/products', icon: 'package', label: 'My products' } : null,
+      (typeof biz !== 'undefined' && biz) ? { href: '/partner/performance', icon: 'chart-line', label: 'My performance' } : null
+    ],
+    rider: [
+      { href: '/rider', icon: 'route', label: 'My deliveries' },
+      { href: '/rider/performance', icon: 'chart-line', label: 'My performance' }
+    ],
+    customer: [
+      { href: '/customer', icon: 'house', label: 'Home' },
+      { href: '/customer/cart', icon: 'shopping-bag', label: 'My cart', badge: typeof cartCount !== 'undefined' && cartCount ? cartCount : null },
+      { href: '/customer/orders', icon: 'package-check', label: 'My orders' },
+      { href: '/customer/favorites', icon: 'heart', label: 'Favorites' },
+      { href: '/customer/help', icon: 'headset', label: 'Help' },
+      { group: 'Account' },
+      { href: '/customer/addresses', icon: 'map-pin', label: 'My addresses' },
+      { href: '/customer/cards', icon: 'credit-card', label: 'My cards' }
+    ]
+  }[role].filter(Boolean);
+  const isOn = function (href) {
+    if (href === '/' + role) return path === href || path === href + '/';
+    return path.indexOf(href) === 0;
+  };
+  const roleLabel = { admin: (typeof admin !== 'undefined' && admin ? admin.role : 'Admin'), partner: 'Partner', rider: 'Rider', customer: 'Customer' }[role];
+%>
+<%
+  // Top menu: plain links, and each group ("Insights", "Account") becomes a small drop-down
+  const menu = [];
+  navs.forEach(function (n) {
+    if (n.group) menu.push({ group: n.group, items: [] });
+    else if (menu.length && menu[menu.length - 1].group) menu[menu.length - 1].items.push(n);
+    else menu.push(n);
+  });
+  const roleMeta = roleLabel + ((role === 'admin' && typeof admin !== 'undefined' && admin && admin.zone_name) ? ', ' + admin.zone_name : '') + ((role === 'rider' && typeof rider !== 'undefined' && rider) ? ', ' + rider.zone_name : '');
+%>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-row">
+      <a class="brand" href="/<%= role %>"><%- include('logo') %><span class="brand-name">LocoDel</span></a>
+      <nav class="tnav" aria-label="Main menu">
+        <% menu.forEach(function (n) { if (n.group) { const groupOn = n.items.some(function (i) { return isOn(i.href); }); %>
+          <details class="tnav-group">
+            <summary class="<%= groupOn ? 'on' : '' %>"><span><%= n.group %></span><%- icon('chevron-down') %></summary>
+            <div class="tnav-menu">
+              <% n.items.forEach(function (i) { %><a href="<%= i.href %>" class="<%= isOn(i.href) ? 'on' : '' %>" <%= isOn(i.href) ? 'aria-current=page' : '' %>><%- icon(i.icon) %><span><%= i.label %></span></a><% }) %>
+            </div>
+          </details>
+        <% } else { %>
+          <a href="<%= n.href %>" class="<%= isOn(n.href) ? 'on' : '' %>" <%= isOn(n.href) ? 'aria-current=page' : '' %><%= n.href === '/customer/cart' ? ' data-cart-target' : '' %>><%- icon(n.icon) %><span><%= n.label %></span><% if (n.badge) { %><span class="badge"><%= n.badge %></span><% } %></a>
+        <% } }) %>
+      </nav>
+      <div class="topbar-tools">
+        <div class="prefs" role="group" aria-label="Settings">
+          <button type="button" class="pref" data-pref="sound" aria-pressed="true" title="Sound on / off"><span class="on-ic"><%- icon('volume-2') %></span><span class="off-ic"><%- icon('volume-x') %></span></button>
+          <button type="button" class="pref" data-pref="theme" aria-pressed="false" title="Dark mode"><span class="on-ic"><%- icon('sun') %></span><span class="off-ic"><%- icon('moon') %></span></button>
+          <button type="button" class="pref pref-lang" data-pref="lang" title="العربية / English"><span class="lang-ar">ع</span><span class="lang-en">EN</span></button>
+        </div>
+        <button class="kbtn" type="button" data-palette-open aria-label="Quick search (Control K)"><%- icon('search') %><span>Search</span><kbd>Ctrl K</kbd></button>
+        <% if (role === 'customer' && typeof me !== 'undefined' && me && path !== '/customer' && path !== '/customer/') { %>
+          <span class="wallet" title="Wallet balance"><span class="wallet-ic"><%- icon('wallet') %></span><span class="wallet-txt"><small>Wallet</small><b><%= h.money(me.wallet_balance) %></b></span></span>
+        <% } %>
+        <% if (role === 'rider' && typeof rider !== 'undefined' && rider) { %>
+          <form method="post" action="/rider/availability" class="inline">
+            <input type="hidden" name="is_available" value="<%= rider.is_available ? '0' : '1' %>">
+            <button class="switch <%= rider.is_available ? 'on' : '' %>" type="submit" role="switch" aria-checked="<%= rider.is_available ? 'true' : 'false' %>">
+              <span class="track"></span><span><%= rider.is_available ? 'Online' : 'Offline' %></span>
+            </button>
+          </form>
+        <% } %>
+        <div class="who" title="<%= user.name %>, <%= roleMeta %>"><span class="avatar"><%= h.initials(user.name) %></span><span class="nm"><b><%= user.first %></b><small><%= roleMeta %></small></span></div>
+        <form method="post" action="/logout" class="inline"><button class="btn btn-sm logout" type="submit" aria-label="Log out"><%- icon('log-out') %><span>Log out</span></button></form>
+      </div>
+    </div>
+    <% if (role === 'customer') { %><%- include('customer-band') %><% } %>
+  </header>
+  <script>
+    (function () {
+      var groups = document.querySelectorAll('.tnav-group');
+      document.addEventListener('click', function (e) { groups.forEach(function (g) { if (g.open && !g.contains(e.target)) g.open = false; }); });
+      groups.forEach(function (g) { g.addEventListener('toggle', function () { if (g.open) groups.forEach(function (o) { if (o !== g) o.open = false; }); }); });
+    })();
+  </script>
+  <% if (role === 'customer') { const cc = typeof cartCount !== 'undefined' && cartCount ? cartCount : 0; %>
+  <nav class="tabbar" aria-label="Quick menu">
+    <a href="/customer" class="<%= isOn('/customer') ? 'on' : '' %>"><%- icon('house') %><span>Home</span></a>
+    <a href="/customer/orders" class="<%= isOn('/customer/orders') ? 'on' : '' %>"><%- icon('package-check') %><span>Orders</span></a>
+    <a href="/customer/cart" class="tab-cart <%= isOn('/customer/cart') ? 'on' : '' %>" data-cart-target><%- icon('shopping-bag') %><span>Cart</span><% if (cc) { %><i class="badge"><%= cc %></i><% } %></a>
+    <a href="/customer/favorites" class="<%= isOn('/customer/favorites') ? 'on' : '' %>"><%- icon('heart') %><span>Favorites</span></a>
+    <a href="/customer/addresses" class="<%= isOn('/customer/addresses') || isOn('/customer/cards') ? 'on' : '' %>"><%- icon('circle-user-round') %><span>Account</span></a>
+  </nav>
+  <% } %>
+  <div class="main">
+    <main class="content" id="main">

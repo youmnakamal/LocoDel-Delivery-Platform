@@ -1,0 +1,18 @@
+<a class="biz" href="/customer/business/<%= b.business_id %>">
+  <% if (b.avg_rating != null) { %><span class="sticker"><span><%= h.num(b.avg_rating, 1) %><small>★ rating</small></span></span><% } else { %><span class="sticker new"><span>New</span></span><% } %>
+  <div class="biz-cover cv-<%= b.business_id % 6 %>">
+    <span class="mono" aria-hidden="true"><%= h.initials(b.business_name) %></span>
+    <% const lg = photos.logo(b); %><span class="biz-logo<%= lg ? '' : ' none' %>"><% if (lg) { %><img src="<%= lg %>" alt="<%= b.business_name %> logo"><% } else { %><%= h.initials(b.business_name) %><% } %></span>
+    <% const cv = photos.cover(b, 640, 300); %><img class="cover-img" src="<%= cv.src %>" alt="<%= cv.alt %>" loading="lazy" onerror="this.remove()">
+    <% if (b.is_open_now !== undefined && b.is_open_now !== null) { %><span class="chip <%= b.is_open_now ? 'st-open' : 'st-closed' %>"><span class="dot"></span><%= b.is_open_now ? 'Open now' : 'Closed' %></span><% } %>
+  </div>
+  <div class="biz-body">
+    <h3><%= b.business_name %></h3>
+    <% if (b.description) { %><p class="small muted"><%= b.description %></p><% } %>
+    <div class="biz-meta">
+      <% if (b.avg_rating != null) { %><span><%- h.stars(b.avg_rating) %> <%= h.num(b.avg_rating, 1) %></span><% } else { %><span>No reviews yet</span><% } %>
+      <% if (b.expected_delivery_time) { %><span><%- icon('clock') %> <%= b.expected_delivery_time %> min</span><% } %>
+      <% if (b.same_zone === 0) { %><span class="chip st-pending"><%- icon('map-pin-off') %><%= b.zone_name %></span><% } %>
+    </div>
+  </div>
+</a>

@@ -1,0 +1,17 @@
+<%
+  // One line per event. Pictures and words per kind of event.
+  const K = {
+    order: { img: 'takeout', say: function (f) { return '<b>' + f.who + '</b> placed order #' + f.order + ' in ' + f.zone; } },
+    assigned: { img: 'motorcycle', say: function (f) { return '<b>' + f.who + '</b> got order #' + f.order + ' from <b>' + f.shop + '</b>'; } },
+    pickup: { img: 'package', say: function (f) { return '<b>' + f.who + '</b> picked up order #' + f.order + ' at <b>' + f.shop + '</b>'; } },
+    delivered: { img: 'check', say: function (f) { return '<b>' + f.who + '</b> delivered order #' + f.order + ' from <b>' + f.shop + '</b>'; } },
+    review: { img: 'star', say: function (f) { return '<b>' + f.who + '</b> gave <b>' + f.shop + '</b> ' + f.rating + ' star' + (f.rating === 1 ? '' : 's'); } }
+  };
+  const esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+%>
+<% if (!feed.length) { %><li class="feed-empty">Nothing has happened yet. New orders, deliveries and reviews appear here.</li><% } %>
+<% feed.forEach(function (f) { const k = K[f.kind] || K.order; const safe = Object.assign({}, f, { who: esc(f.who), shop: esc(f.shop), zone: esc(f.zone) }); %>
+<li class="fe fe-<%= f.kind %>" data-key="<%= f.kind %>-<%= f.order %>-<%= f.at %>" data-at="<%= f.at %>">
+  <img src="/public/img/scene/<%= k.img %>.png" alt=""><span><%- k.say(safe) %></span><time data-ago="<%= f.at %>"></time>
+</li>
+<% }) %>

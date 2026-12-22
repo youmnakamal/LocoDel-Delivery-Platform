@@ -1,0 +1,62 @@
+<%- include('../partials/top') %>
+<% if (canRegister) { const o = Object.keys(old).length ? old : (biz ? { name: biz.business_name, description: biz.description, link_website: biz.link_website, zone_id: biz.zone_id, opening_hour: h.hhmm(biz.opening_hour), closing_hour: h.hhmm(biz.closing_hour), expected_delivery_time: biz.expected_delivery_time, business_type: biz.business_type, cuisine_type: biz.cuisine_type, food_category: biz.food_category, pharmacy_type: biz.pharmacy_type } : {}); %>
+<div class="page-head ph-hero"><div><h1><%= biz ? 'Register ' + biz.business_name + ' again' : 'Register my business' %></h1><p><%= biz ? 'Your business was rejected. Correct the details and send it for a new review.' : 'Tell customers who you are. An admin reviews every new business before it can sell.' %></p></div><%- include('../partials/head-art') %></div>
+<section class="panel" style="max-width:860px">
+  <form method="post" action="/partner/business/register" data-validate>
+    <div class="field" style="margin-bottom:16px"><span class="label">Type of business</span>
+      <div class="seg" role="radiogroup">
+        <input type="radio" id="bt-r" name="business_type" value="Restaurant" <%= o.business_type !== 'Pharmacy' ? 'checked' : '' %>><label for="bt-r"><%- icon('utensils') %>Restaurant</label>
+        <input type="radio" id="bt-p" name="business_type" value="Pharmacy" <%= o.business_type === 'Pharmacy' ? 'checked' : '' %>><label for="bt-p"><%- icon('pill') %>Pharmacy</label>
+      </div></div>
+    <div class="form-grid">
+      <div class="field full"><label for="name" class="req">Business name</label><input id="name" name="name" maxlength="100" required value="<%= o.name || '' %>"></div>
+      <div class="field full"><label for="description">Short description</label><input id="description" name="description" maxlength="255" value="<%= o.description || '' %>" placeholder="What do you sell?"></div>
+      <div class="field" data-show-when="business_type=Restaurant"><label for="cuisine_type" class="req">Cuisine</label><input id="cuisine_type" name="cuisine_type" maxlength="50" required value="<%= o.cuisine_type || '' %>" placeholder="Egyptian"></div>
+      <div class="field" data-show-when="business_type=Restaurant"><label for="food_category" class="req">Food category</label><input id="food_category" name="food_category" maxlength="50" required value="<%= o.food_category || '' %>" placeholder="Grills"></div>
+      <div class="field full" data-show-when="business_type=Pharmacy"><label for="pharmacy_type" class="req">Pharmacy type</label><input id="pharmacy_type" name="pharmacy_type" maxlength="50" required value="<%= o.pharmacy_type || '' %>" placeholder="Retail"></div>
+      <div class="field"><label for="zone_id" class="req">Zone</label>
+        <select id="zone_id" name="zone_id" required><option value="">Choose the zone you deliver in…</option>
+          <% zones.forEach(function (z) { %><option value="<%= z.zone_id %>" <%= String(o.zone_id) === String(z.zone_id) ? 'selected' : '' %>><%= z.zone_name %></option><% }) %></select></div>
+      <div class="field"><label for="expected_delivery_time" class="req">Usual delivery time (minutes)</label><input id="expected_delivery_time" name="expected_delivery_time" type="number" min="1" step="1" data-int required value="<%= o.expected_delivery_time || '' %>" data-min-msg="The delivery time must be at least 1 minute."></div>
+      <div class="field"><label for="opening_hour" class="req">Opens at</label><input id="opening_hour" name="opening_hour" type="time" required value="<%= o.opening_hour || '' %>"></div>
+      <div class="field"><label for="closing_hour" class="req">Closes at</label><input id="closing_hour" name="closing_hour" type="time" required value="<%= o.closing_hour || '' %>"><span class="hint">Same time as opening means open 24 hours. A closing time before the opening time means you close after midnight.</span></div>
+      <div class="field"><label for="phone">Business phone</label><input id="phone" name="phone" type="tel" inputmode="numeric" data-digits="11" maxlength="11" value="<%= o.phone || '' %>" placeholder="02212345678"></div>
+      <div class="field"><label for="link_website">Website</label><input id="link_website" name="link_website" maxlength="255" value="<%= o.link_website || '' %>" placeholder="www.myshop.com"></div>
+    </div>
+    <button class="btn btn-go btn-lg mt" type="submit"><%- icon('send') %>Send for approval</button>
+  </form>
+</section>
+<% } else { %>
+<div class="page-head ph-hero"><div><h1>Business details</h1><p>Update your opening hours and website, and add phone numbers. Other details are fixed after approval.</p></div><%- include('../partials/head-art') %>
+  <span class="chip <%= h.statusClass(biz.status) %>" style="font-size:14px;padding:6px 14px"><span class="dot"></span><%= biz.status %></span></div>
+<div class="grid g-side">
+  <section class="panel">
+    <h2>Hours and website</h2>
+    <form method="post" action="/partner/business/info" class="mt" data-validate>
+      <div class="form-grid">
+        <div class="field"><label for="opening_hour" class="req">Opens at</label><input id="opening_hour" name="opening_hour" type="time" required value="<%= h.hhmm(biz.opening_hour) %>"></div>
+        <div class="field"><label for="closing_hour" class="req">Closes at</label><input id="closing_hour" name="closing_hour" type="time" required value="<%= h.hhmm(biz.closing_hour) %>"></div>
+        <div class="field full"><label for="link_website">Website</label><input id="link_website" name="link_website" maxlength="255" value="<%= biz.link_website || '' %>"></div>
+      </div>
+      <p class="small muted mt-s">Same time for opening and closing means open 24 hours.</p>
+      <button class="btn btn-go mt" type="submit"><%- icon('save') %>Save changes</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Phone numbers</h2>
+    <div class="stack mt"><% phones.forEach(function (p) { %><div class="row"><%- icon('phone') %><b><%= p.phone %></b></div><% }) %><% if (!phones.length) { %><p class="muted small">No phone yet.</p><% } %></div>
+    <form method="post" action="/partner/business/info" class="stack mt" data-validate>
+      <div class="field"><label for="phone" class="req">Add a phone</label><input id="phone" name="phone" type="tel" inputmode="numeric" data-digits="11" maxlength="11" required placeholder="02212345678"><span class="hint">11 digits.</span></div>
+      <button class="btn btn-line" type="submit"><%- icon('plus') %>Add phone</button>
+    </form>
+  </section>
+</div>
+<section class="panel mt">
+  <h2>Registered details</h2>
+  <dl class="kv mt">
+    <dt>Name</dt><dd><%= biz.business_name %></dd><dt>Type</dt><dd><%= biz.business_type %><%= biz.cuisine_type ? ', ' + biz.cuisine_type + ', ' + biz.food_category : '' %><%= biz.pharmacy_type ? ', ' + biz.pharmacy_type : '' %></dd>
+    <dt>Zone</dt><dd><%= biz.zone_name %></dd><dt>Usual delivery time</dt><dd><%= biz.expected_delivery_time %> min</dd><dt>Description</dt><dd><%= biz.description || '—' %></dd>
+  </dl>
+</section>
+<% } %>
+<%- include('../partials/bottom') %>

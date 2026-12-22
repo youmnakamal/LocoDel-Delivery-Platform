@@ -1,0 +1,130 @@
+<%- include('../partials/top') %>
+<%- include('../partials/cart-start') %>
+<section class="panel" style="padding:0;overflow:hidden">
+  <% const cv = photos.cover(Object.assign({}, b, profile), 1400, 520); %>
+  <div class="biz-cover hero-cover cv-<%= b.business_id % 6 %>">
+    <img class="cover-img" src="<%= cv.src %>" alt="<%= cv.alt %>" onerror="this.remove()">
+    <% const lg = photos.logo(b); %>
+    <div class="hero-title"><span class="biz-logo big<%= lg ? '' : ' none' %>"><% if (lg) { %><img src="<%= lg %>" alt="<%= b.business_name %> logo"><% } else { %><%= h.initials(b.business_name) %><% } %></span><h1><%= b.business_name %></h1><p><%= b.description || '' %></p></div>
+    <form method="post" action="/customer/favorite" class="inline">
+      <input type="hidden" name="item_type" value="Business"><input type="hidden" name="item_id" value="<%= b.business_id %>"><input type="hidden" name="name" value="<%= b.business_name %>">
+      <button class="btn btn-sm" style="background:#fff;color:var(--ink)" type="submit" aria-pressed="<%= favBusiness %>"><%- icon('heart', favBusiness ? 'fav-on' : '') %><%= favBusiness ? 'In favorites' : 'Add to favorites' %></button>
+    </form>
+  </div>
+  <div style="padding:20px 26px 24px">
+    <div class="row between">
+      <div class="row" style="gap:10px"><span class="chip st-active"><%- icon(profile.business_type === 'Pharmacy' ? 'pill' : 'utensils') %><%= profile.business_type || 'Shop' %></span></div>
+      <span class="chip <%= b.is_open_now ? 'st-open' : 'st-closed' %>" style="font-size:14px;padding:6px 14px"><span class="dot"></span><%= b.is_open_now ? 'Open now' : 'Closed now' %></span>
+    </div>
+    <div class="row mt" style="gap:22px">
+      <span class="row" style="gap:6px"><%- h.stars(b.avg_rating) %><b><%= b.avg_rating != null ? h.num(b.avg_rating, 1) : '' %></b><span class="muted small"><%= b.number_of_ratings ? h.plural(b.number_of_ratings, 'review') : 'No reviews yet' %></span></span>
+      <span class="row" style="gap:6px"><%- icon('clock') %><%= h.hours(b.opening_hour, b.closing_hour) %></span>
+      <span class="row" style="gap:6px"><%- icon('bike') %>About <%= b.expected_delivery_time %> min</span>
+      <span class="row" style="gap:6px"><%- icon('map-pin') %><%= b.zone_name %></span>
+      <% if (b.link_website) { %><span class="row" style="gap:6px"><%- icon('globe') %><%= b.link_website %></span><% } %>
+    </div>
+  </div>
+</section>
+<% if (usual && inMyZone) { const up = usual.product; const price = Number(up.final_price != null ? up.final_price : up.price); const avail = up.is_available === undefined || up.is_available; %>
+<section class="usual">
+  <div class="usual-text">
+    <p class="usual-eye">Welcome back, <%= (me.customer_name || '').split(' ')[0] %></p>
+    <h2>Your usual?</h2>
+    <p><b><%= usual.product_name %></b><%= usual.notes ? ' (' + usual.notes + ')' : '' %>. You ordered it <%= usual.times === 1 ? 'once' : usual.times + ' times' %> from <%= b.business_name %>, last on <%= h.fmtDate(usual.last_ordered) %>.</p>
+    <% if (avail && b.is_open_now) { %>
+    <form method="post" action="/customer/cart/add">
+      <input type="hidden" name="product_id" value="<%= usual.product_id %>"><input type="hidden" name="quantity" value="<%= usual.quantity || 1 %>"><input type="hidden" name="notes" value="<%= usual.notes || '' %>"><input type="hidden" name="name" value="<%= usual.product_name %>"><input type="hidden" name="business" value="<%= b.business_name %>">
+      <button class="btn usual-btn" type="submit"><%- icon('repeat') %>Order it again · <%= h.money(price * (usual.quantity || 1)) %></button>
+    </form>
+    <% } else { %><p class="usual-off"><%- icon('clock') %><%= !avail ? 'It is not on the menu right now.' : b.business_name + ' is closed right now.' %></p><% } %>
+  </div>
+  <div class="usual-pic"><img src="<%= usual.photo %>" alt="<%= usual.product_name %>"><span>×<%= usual.times %></span></div>
+</section>
+<% } %>
+<% if (!inMyZone) { %>
+<div class="notice warn mt"><%- icon('map-pin-off', 'lg') %><div style="flex:1"><b><%= b.business_name %> does not deliver to your active address.</b>It delivers in <%= b.zone_name %> only, and you are ordering to <%= me.active_address || 'no address' %><%= me.active_zone ? ' in ' + me.active_zone : '' %>. Change your active address to one in <%= b.zone_name %> to order.</div><a class="btn btn-line" href="/customer/addresses">Change address</a></div>
+<% } else if (!b.is_open_now) { %>
+<div class="notice sun mt"><%- icon('moon', 'lg') %><div><b>Closed right now.</b>You can fill your cart, but checkout works only while it is open (<%= h.hours(b.opening_hour, b.closing_hour) %>).</div></div>
+<% } %>
+<div class="grid g-side mt">
+  <section class="panel">
+    <div class="panel-head"><h2>Menu</h2><span class="small muted"><%= h.plural(productCount, 'product') %></span></div>
+    <% if (!productCount) { %><%- include('../partials/empty', { ic: 'package-open', heading: 'Nothing on sale right now', text: 'Come back later.' }) %><% } %>
+    <% const cats = Object.keys(grouped); if (productCount > 3) { %>
+    <div class="menu-tabs" data-menu-tabs>
+      <label class="mt-search"><%- icon('search') %><input type="search" placeholder="Search this menu" aria-label="Search this menu" data-menu-q></label>
+      <% if (cats.length > 1) { %><nav class="mt-cats" aria-label="Menu sections"><% cats.forEach(function (cat, ci) { %><a href="#cat-<%= ci %>" class="<%= ci === 0 ? 'on' : '' %>"><%= cat %> <small><%= grouped[cat].length %></small></a><% }) %></nav><% } %>
+    </div>
+    <p class="small muted mt-none" data-menu-none hidden>No product in this menu matches. Try another word.</p>
+    <% } %>
+    <% cats.forEach(function (cat, ci) { %>
+      <h3 class="mt menu-cat" id="cat-<%= ci %>" style="color:var(--muted);font-size:14px"><%= cat %></h3>
+      <% grouped[cat].forEach(function (p) { const fav = favProducts.has(p.product_id); const had = inCart[p.product_id] || 0; %>
+      <% const ph = photos.product(p, profile.business_type); %>
+      <div class="prod has-thumb" id="p-<%= p.product_id %>" data-qv='<%- JSON.stringify({ id: p.product_id, name: p.product_name, desc: p.description || "", cat: cat, price: h.money(p.price), final: h.money(p.final_price), each: Number(p.final_price), save: Number(p.discount_amount) > 0 ? h.money(p.discount_amount) : "", photo: ph.src, fit: ph.fit, max: Math.max(1, 10 - had), had: had, off: !inMyZone || had >= 10 }).replace(/'/g, "&#39;") %>'>
+        <span class="pthumb fit-<%= ph.fit %>"><%- icon(profile.business_type === 'Pharmacy' ? 'pill' : 'utensils') %><img src="<%= ph.src %>" alt="<%= ph.alt %>" loading="lazy" onerror="this.remove()"></span>
+        <div>
+          <div class="row" style="gap:6px"><h3><%= p.product_name %></h3>
+            <form method="post" action="/customer/favorite" class="inline"><input type="hidden" name="item_type" value="Product"><input type="hidden" name="item_id" value="<%= p.product_id %>"><input type="hidden" name="name" value="<%= p.product_name %>">
+              <button class="heart <%= fav ? 'on' : '' %>" type="submit" aria-label="<%= fav ? 'Remove ' + p.product_name + ' from favorites' : 'Add ' + p.product_name + ' to favorites' %>" aria-pressed="<%= fav %>"><%- icon('heart') %></button></form>
+          </div>
+          <p class="small muted"><%= p.description || '' %></p>
+          <div class="price mt-s"><%= h.money(p.final_price) %><% if (Number(p.discount_amount) > 0) { %><s><%= h.money(p.price) %></s> <span class="chip st-active" style="margin-left:6px">Save <%= h.money(p.discount_amount) %></span><% } %></div>
+          <% if (had) { %><p class="small mt-s" style="color:var(--green-d);font-weight:700"><%- icon('shopping-bag') %> <%= had %> in your cart</p><% } %>
+        </div>
+        <form method="post" action="/customer/cart/add" class="add-form" data-validate>
+          <input type="hidden" name="product_id" value="<%= p.product_id %>"><input type="hidden" name="name" value="<%= p.product_name %>"><input type="hidden" name="business" value="<%= b.business_name %>">
+          <div class="field" style="flex-direction:row;align-items:center">
+            <div class="qty"><button type="button" data-step="-1" aria-label="One less">−</button><input type="number" name="quantity" value="1" min="1" max="<%= Math.max(1, 10 - had) %>" data-int aria-label="Quantity" data-label="Quantity" data-max-msg="Sorry, you can’t order more than 10 of one product.<%= had ? ' You already have ' + had + ' in your cart, so you can add up to ' + Math.max(0, 10 - had) + ' more.' : '' %>" required><button type="button" data-step="1" aria-label="One more">+</button></div>
+          </div>
+          <button class="btn btn-go" type="submit" <%= !inMyZone || had >= 10 ? 'disabled' : '' %>><%- icon('plus') %>Add</button>
+          <details style="flex-basis:100%;text-align:right"><summary class="small muted" style="cursor:pointer">Add a note</summary><input type="text" name="notes" maxlength="255" placeholder="For example: no onions" class="mt-s"><div class="note-chips" data-chips="notes"><% if (profile.business_type === 'Pharmacy') { %><button type="button" data-chip="Sealed pack">📦 Sealed pack</button><button type="button" data-chip="Check expiry date">📅 Check expiry</button><button type="button" data-chip="Include the receipt">🧾 Receipt</button><% } else { %><button type="button" data-chip="Extra hot">🔥 Extra hot</button><button type="button" data-chip="Fresh please">🥗 Fresh</button><button type="button" data-chip="Spicy">🌶️ Spicy</button><button type="button" data-chip="No onions">🧅 No onions</button><button type="button" data-chip="Less salt">🧂 Less salt</button><button type="button" data-chip="Add cutlery">🍴 Cutlery</button><% } %></div></details>
+        </form>
+      </div>
+      <% }) %>
+    <% }) %>
+  </section>
+  <aside class="stack" style="gap:18px">
+  <div class="qv" data-qv-box hidden role="dialog" aria-modal="true" aria-labelledby="qv-name">
+    <div class="qv-card">
+      <button type="button" class="qv-close" data-qv-close aria-label="Close">×</button>
+      <div class="qv-pic"><img alt=""><span class="qv-save" hidden></span></div>
+      <div class="qv-body">
+        <span class="qv-cat"></span>
+        <h2 id="qv-name"></h2>
+        <p class="qv-desc"></p>
+        <div class="qv-price"><span class="qv-final"></span><s></s></div>
+        <p class="small mt-s qv-had" style="color:var(--green-d);font-weight:700" hidden></p>
+        <form method="post" action="/customer/cart/add" data-validate>
+          <input type="hidden" name="product_id"><input type="hidden" name="name"><input type="hidden" name="business" value="<%= b.business_name %>">
+          <div class="qv-row">
+            <div class="qty"><button type="button" data-step="-1" aria-label="One less">−</button><input type="number" name="quantity" value="1" min="1" max="10" data-int aria-label="Quantity" data-label="Quantity" data-max-msg="Sorry, you can’t order more than 10 of one product." required><button type="button" data-step="1" aria-label="One more">+</button></div>
+            <button class="btn btn-go" type="submit"><%- icon('plus') %><span class="qv-total">Add to cart</span></button>
+          </div>
+          <input type="text" name="notes" maxlength="255" placeholder="Add a note, for example: no onions" class="qv-note"><div class="note-chips" data-chips="notes"><% if (profile.business_type === 'Pharmacy') { %><button type="button" data-chip="Sealed pack">📦 Sealed pack</button><button type="button" data-chip="Check expiry date">📅 Check expiry</button><button type="button" data-chip="Include the receipt">🧾 Receipt</button><% } else { %><button type="button" data-chip="Extra hot">🔥 Extra hot</button><button type="button" data-chip="Fresh please">🥗 Fresh</button><button type="button" data-chip="Spicy">🌶️ Spicy</button><button type="button" data-chip="No onions">🧅 No onions</button><button type="button" data-chip="Less salt">🧂 Less salt</button><button type="button" data-chip="Add cutlery">🍴 Cutlery</button><% } %></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <% const tm = photos.team(Object.assign({}, b, profile)); if (tm) { %>
+  <section class="panel team-card" style="padding:0;overflow:hidden">
+    <div class="team-photo"><%- icon(profile.business_type === 'Pharmacy' ? 'pill' : 'chef-hat', 'xl') %><img src="<%= tm.src %>" alt="<%= tm.alt %>" loading="lazy" onerror="this.remove()"></div>
+    <div style="padding:16px 20px 18px"><h3>The people behind <%= b.business_name %></h3><p class="small muted mt-s"><%= tm.caption %>. <%= profile.business_type === 'Pharmacy' ? 'Ask about any medicine when you order.' : 'Every order is prepared when you place it.' %></p></div>
+  </section>
+  <% } %>
+  <section class="panel">
+    <h2>Ratings and reviews</h2>
+    <div class="mt"><%- include('../partials/rating-summary', { avg: rating && rating.ratings_count ? rating.avg_rating : null, count: rating ? rating.ratings_count : 0 }) %></div>
+    <h3 class="mt-l rs-reviews-title">Reviews</h3>
+    <% if (!reviews.length) { %><p class="muted small mt-s">No written reviews yet. Be the first after your order arrives.</p><% } %>
+    <div class="stack mt"><% reviews.forEach(function (r) { %>
+      <%- include('../partials/review', { r: r, shop: b.business_name, canReply: false }) %>
+    <% }) %></div>
+  </section>
+  </aside>
+</div>
+<style>.fav-on { fill: var(--red); color: var(--red); }</style>
+<% if (cartSum && cartSum.n > 0) { %>
+<a class="vc-bar" href="/customer/cart" data-vc-bar><span class="vc-n"><%= cartSum.n %></span><span class="vc-t">View cart</span><b class="vc-sum"><%= h.money(cartSum.total) %></b><%- icon('arrow-right') %></a>
+<% } %>
+<%- include('../partials/bottom') %>

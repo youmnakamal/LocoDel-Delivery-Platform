@@ -1,0 +1,33 @@
+<%
+  // A calm map of Cairo's zones. Known zones sit where they really are around the Nile; any other zone
+  // takes a free spot. theme: 'dark' (on the plum banner) or 'light' (on a white panel).
+  const SPOTS = { 'zamalek': [205, 112], 'maadi': [292, 246], 'heliopolis': [392, 70], 'new cairo': [462, 196],
+                  'nasr city': [372, 150], 'dokki': [150, 128], 'giza': [128, 214], 'downtown': [258, 120] };
+  const FREE = [[120, 70], [110, 236], [330, 200], [470, 104], [300, 40], [60, 150]];
+  let f = 0;
+  const pts = zones.map(function (z) {
+    const s = SPOTS[String(z.name).toLowerCase()] || FREE[f++ % FREE.length];
+    return Object.assign({}, z, { x: s[0], y: s[1], mine: mine && z.name === mine });
+  });
+  const dark = theme === 'dark';
+  const hub = pts.find(function (p) { return p.mine; }) || pts[0];
+%>
+<svg class="zmap zmap-<%= theme %>" viewBox="120 24 400 270" role="img" aria-labelledby="zmap-t-<%= theme %>">
+  <title id="zmap-t-<%= theme %>">Map of the delivery zones<%= mine ? ', your zone is ' + mine : '' %></title>
+  <path class="zmap-nile" d="M196 -6 C 212 70, 176 126, 214 176 S 256 252, 236 306"/>
+  <text class="zmap-nile-label" x="160" y="284">Nile</text>
+  <% if (hub) { pts.forEach(function (p) { if (p === hub) return; %>
+    <path class="zmap-road" d="M<%= hub.x %> <%= hub.y %> Q <%= (hub.x + p.x) / 2 %> <%= Math.min(hub.y, p.y) - 30 %>, <%= p.x %> <%= p.y %>"/>
+  <% }) } %>
+  <% pts.forEach(function (p) {
+       const busy = mode === 'admin' && p.onTheWay > 0;
+       const lx = p.x > 400 ? p.x - 16 : p.x + 16, anchor = p.x > 400 ? 'end' : 'start';
+  %>
+  <g class="zmap-zone<%= p.mine ? ' mine' : '' %><%= busy ? ' busy' : '' %>">
+    <% if (busy) { %><circle class="zmap-pulse" cx="<%= p.x %>" cy="<%= p.y %>" r="10"/><% } %>
+    <circle class="zmap-dot" cx="<%= p.x %>" cy="<%= p.y %>" r="<%= p.mine ? 10 : 8 %>"/>
+    <text class="zmap-name" x="<%= lx %>" y="<%= p.y - 2 %>" text-anchor="<%= anchor %>"><%= p.name %></text>
+    <text class="zmap-sub" x="<%= lx %>" y="<%= p.y + 17 %>" text-anchor="<%= anchor %>"><%= p.sub %></text>
+  </g>
+  <% }) %>
+</svg>

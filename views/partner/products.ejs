@@ -1,0 +1,81 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero">
+  <div><h1>My products</h1><p>Add and edit products, hide those you cannot sell right now, and run discounts of up to half the price.</p></div><%- include('../partials/head-art') %>
+  <button class="btn btn-go" type="button" data-open="prod-dialog" data-fill="<%= JSON.stringify({ product_id: '', name: '', description: '', category: '', price: '', is_available: '1', ptitle: 'Add a product' }) %>"><%- icon('plus') %>Add product</button>
+</div>
+<% if (biz.status === 'Suspended') { %><div class="notice warn" style="margin-bottom:18px"><%- icon('ban', 'lg') %><div><b>Your business is suspended.</b>Products cannot be added, edited or reactivated until a Super Admin reinstates it.</div></div><% } %>
+<section class="panel">
+  <% if (!products.length) { %>
+    <%- include('../partials/empty', { ic: 'package-plus', heading: 'Your menu is empty', text: 'Add your first product so customers have something to order.' }) %>
+  <% } else { %>
+  <div class="panel-head"><div><p><%= h.plural(products.length, 'product') %>, <%= products.filter(function (p) { return p.is_available; }).length %> on sale.</p></div>
+    <div class="searchbox"><%- icon('search') %><input type="search" placeholder="Search products" data-filter="#p-table" aria-label="Search products"></div></div>
+  <div class="table-wrap"><table class="t" id="p-table">
+    <thead><tr><th>Product</th><th>Category</th><th class="num">Price</th><th class="num">Discount</th><th class="num">Customer pays</th><th>Status</th><th class="acts">Actions</th></tr></thead>
+    <tbody><% products.forEach(function (p) { %>
+      <tr>
+        <% const ph = photos.product(p, biz.business_type); %>
+        <td><div class="row" style="flex-wrap:nowrap"><span class="pthumb sm"><%- icon('package') %><img src="<%= ph.src %>" alt="<%= ph.alt %>" loading="lazy" onerror="this.remove()"></span><div><b><%= p.product_name %></b><div class="small muted"><%= p.description || '' %></div></div></div></td>
+        <td><%= p.category %></td>
+        <td class="num"><%= h.money(p.price) %></td>
+        <td class="num"><%= Number(p.discount_amount) > 0 ? '− ' + h.money(p.discount_amount) : '—' %></td>
+        <td class="num strong"><%= h.money(p.final_price) %></td>
+        <td><span class="chip <%= p.is_available ? 'st-active' : 'st-rejected' %>"><span class="dot"></span><%= p.is_available ? 'On sale' : 'Hidden' %></span></td>
+        <td class="acts">
+          <button class="btn btn-line btn-sm" type="button" data-open="prod-dialog" data-fill="<%= JSON.stringify({ product_id: p.product_id, name: p.product_name, description: p.description || '', category: p.category, price: Number(p.price).toFixed(2), is_available: p.is_available ? '1' : '0', ptitle: 'Edit ' + p.product_name }) %>"><%- icon('pencil') %>Edit</button>
+          <button class="btn btn-line btn-sm" type="button" data-open="disc-dialog" data-action="/partner/products/<%= p.product_id %>/promotion" data-fill="<%= JSON.stringify({ dname: p.product_name, dprice: h.money(p.price), dmax: h.money(Number(p.price) / 2), discount_amount: Number(p.discount_amount) > 0 ? Number(p.discount_amount).toFixed(2) : '', maxv: (Number(p.price) / 2).toFixed(2) }) %>"><%- icon('tag') %>Discount</button>
+          <form method="post" action="/partner/products/<%= p.product_id %>/toggle" class="inline">
+            <input type="hidden" name="is_available" value="<%= p.is_available ? '0' : '1' %>">
+            <button class="btn btn-sm <%= p.is_available ? 'btn-ghost' : 'btn-go' %>" type="submit"><%- icon(p.is_available ? 'eye-off' : 'eye') %><%= p.is_available ? 'Deactivate' : 'Reactivate' %></button>
+          </form>
+        </td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <p id="none" class="empty" hidden>No product matches your search.</p>
+  <% } %>
+</section>
+
+<datalist id="cats"><% categories.forEach(function (c) { %><option value="<%= c %>"><% }) %></datalist>
+<dialog class="modal" id="prod-dialog" aria-labelledby="prod-title">
+  <form method="post" action="/partner/products" data-validate>
+    <input type="hidden" name="product_id">
+    <div class="modal-body">
+      <h2 id="prod-title" data-text="ptitle">Add a product</h2>
+      <div class="stack mt">
+        <div class="field"><label for="p-name" class="req">Name</label><input id="p-name" name="name" maxlength="100" required></div>
+        <div class="field"><label for="p-desc">Description</label><input id="p-desc" name="description" maxlength="255"></div>
+        <div class="form-grid">
+          <div class="field"><label for="p-cat" class="req">Category</label><input id="p-cat" name="category" maxlength="50" list="cats" required placeholder="Desserts"></div>
+          <div class="field"><label for="p-price" class="req">Price (EGP)</label><input id="p-price" name="price" type="number" min="0.01" step="0.01" required data-min-msg="The price must be more than 0."></div>
+        </div>
+        <div class="field"><span class="label">Availability</span>
+          <div class="seg"><input type="radio" id="pa-1" name="is_available" value="1" checked><label for="pa-1">On sale</label><input type="radio" id="pa-0" name="is_available" value="0"><label for="pa-0">Hidden</label></div></div>
+        <p class="small muted">Discounts are set separately, with the Discount button.</p>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-line" type="button" data-close>Cancel</button><button class="btn btn-go" type="submit"><%- icon('save') %>Save product</button></div>
+  </form>
+</dialog>
+<dialog class="modal" id="disc-dialog" aria-labelledby="disc-title">
+  <form method="post" data-validate>
+    <div class="modal-body">
+      <div class="modal-ic"><%- icon('tag', 'lg') %></div>
+      <h2 id="disc-title">Discount on <span data-text="dname"></span></h2>
+      <p>Price <b data-text="dprice"></b>. The discount can be at most half of it: <b data-text="dmax"></b>.</p>
+      <div class="field mt"><label for="discount_amount" class="req">Discount (EGP)</label><input id="discount_amount" name="discount_amount" type="number" step="0.01" min="0" required data-min-msg="The discount cannot be negative."></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="submit" name="remove" value="1" formnovalidate>Remove discount</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-line" type="button" data-close>Cancel</button><button class="btn btn-go" type="submit"><%- icon('save') %>Set discount</button>
+    </div>
+  </form>
+</dialog>
+<script>
+  // Keep the discount limit (50% of the price) on the input so it is checked before sending
+  document.querySelectorAll('[data-open="disc-dialog"]').forEach(function (b) {
+    b.addEventListener('click', function () { var d = JSON.parse(b.dataset.fill); var i = document.getElementById('discount_amount'); i.max = d.maxv; i.dataset.maxMsg = 'Sorry, the discount can’t be more than half the price. The most you can give is ' + d.dmax + '.'; });
+  });
+</script>
+<%- include('../partials/bottom') %>

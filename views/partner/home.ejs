@@ -1,0 +1,70 @@
+<%- include('../partials/top') %>
+<% if (!biz) { %>
+<div class="page-head ph-hero"><div><h1>Welcome, <%= user.first %>.</h1><p>Your partner account is ready. The next step is to register your business.</p></div><%- include('../partials/head-art') %></div>
+<section class="panel" style="max-width:760px">
+  <div class="route" style="--n:3;--p:0">
+    <span class="fill"></span>
+    <div class="stop now"><i><%- icon('clipboard-pen') %></i>Register your business</div>
+    <div class="stop"><i><%- icon('hourglass') %></i>An admin reviews it</div>
+    <div class="stop"><i><%- icon('store') %></i>Start selling</div>
+  </div>
+  <div class="row mt" style="justify-content:center"><a class="btn btn-go btn-lg" href="/partner/business"><%- icon('clipboard-pen') %>Register my business</a></div>
+</section>
+<% } else {
+  const st = biz.status;
+  const step = { Pending: 1, Active: 2, Suspended: 2, Rejected: 1 }[st];
+  const msg = {
+    Pending: ['Waiting for approval', 'An admin is reviewing ' + biz.business_name + '. You can already prepare your products; customers see them once it is approved.', 'sun', 'hourglass'],
+    Active: [biz.business_name + ' is live', 'Customers in ' + biz.zone_name + ' can order from you now.', 'ok', 'circle-check'],
+    Suspended: [biz.business_name + ' is suspended', 'Reason given by the admin: ' + (biz.suspension_reason || 'not stated') + '. Your products are hidden until a Super Admin reinstates the business.', 'warn', 'ban'],
+    Rejected: [biz.business_name + ' was rejected', 'You can correct the details and register it again for a new review.', 'warn', 'circle-x']
+  }[st];
+  const avail = products.filter(function (p) { return p.is_available; }).length;
+%>
+<div class="page-head ph-hero">
+  <div><h1><%= biz.business_name %></h1><p><%= biz.business_type %><%= biz.cuisine_type ? ', ' + biz.cuisine_type + ' ' + (biz.food_category || '').toLowerCase() : '' %><%= biz.pharmacy_type ? ', ' + biz.pharmacy_type.toLowerCase() + ' pharmacy' : '' %> in <%= biz.zone_name %>.</p></div><%- include('../partials/head-art') %>
+  <span class="chip status-lg <%= h.statusClass(st) %>"><span class="dot"></span><%= st %></span>
+</div>
+<section class="panel">
+  <div class="notice <%= msg[2] %>"><%- icon(msg[3], 'lg') %><div><b><%= msg[0] %></b><%= msg[1] %></div></div>
+  <div class="route mt <%= st === 'Rejected' || st === 'Suspended' ? 'cancelled' : '' %>" style="--n:3;--p:<%= step / 2 %>">
+    <span class="fill"></span>
+    <div class="stop done"><i><%- icon('check') %></i>Registered</div>
+    <div class="stop <%= step > 1 ? 'done' : 'now' %>"><i><%- st === 'Rejected' ? icon('x') : (step > 1 ? icon('check') : icon('hourglass')) %></i><%= st === 'Rejected' ? 'Rejected' : 'Reviewed' %></div>
+    <div class="stop <%= step === 2 ? 'now' : '' %>"><i><%- st === 'Suspended' ? icon('ban') : icon('store') %></i><%= st === 'Suspended' ? 'Suspended' : 'Selling' %></div>
+  </div>
+  <% if (st === 'Rejected') { %><div class="row mt"><a class="btn btn-go" href="/partner/business"><%- icon('rotate-ccw') %>Register again</a></div><% } %>
+</section>
+<% if (st === 'Active') { %>
+<section class="mt-l" aria-labelledby="tk-h">
+  <div class="row between" style="margin-bottom:12px"><div><h2 id="tk-h">Open orders</h2><p class="small muted">Orders that are not delivered yet. They refresh by themselves every 30 seconds.</p></div><div class="row" style="gap:10px"><a class="btn btn-ink btn-sm" href="/partner/kitchen" target="_blank"><%- icon('monitor') %>Kitchen screen</a><span class="live-dot">Live</span></div></div>
+  <div data-tickets="/partner/tickets"><%- include('tickets') %></div>
+</section>
+<% } %>
+<div class="grid g2 mt">
+  <div class="stat"><div class="k"><%- icon('package') %>Products</div><div class="v"><%= avail %> <small>of <%= products.length %> on sale</small></div><div class="c"><a href="/partner/products">Manage products</a></div></div>
+  <div class="stat"><div class="k"><%- icon('clock') %>Hours</div><div class="v" style="font-size:20px;margin-top:10px"><%= h.hours(biz.opening_hour, biz.closing_hour) %></div><div class="c">Delivery in about <%= biz.expected_delivery_time %> min</div></div>
+</div>
+<div class="grid g2 mt">
+  <section class="panel">
+    <div class="panel-head"><h2>Contact details</h2><a class="btn btn-line btn-sm" href="/partner/business"><%- icon('pencil') %>Edit</a></div>
+    <dl class="kv">
+      <dt>Website</dt><dd><%= biz.link_website || 'Not set' %></dd>
+      <dt>Phones</dt><dd><%= phones.length ? phones.map(function (p) { return p.phone; }).join(', ') : 'None yet' %></dd>
+      <dt>Zone</dt><dd><%= biz.zone_name %></dd>
+      <dt>About</dt><dd><%= biz.description || '—' %></dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Ratings and reviews</h2><a class="small" href="/partner/performance">See performance</a></div>
+    <%- include('../partials/rating-summary', { avg: feedback ? feedback.avg_rating : null, count: feedback ? feedback.number_of_feedbacks : 0 }) %>
+    <h3 class="mt rs-reviews-title">Latest reviews</h3>
+    <% if (typeof waiting !== 'undefined' && waiting) { %><a class="rv-wait" href="/partner/performance#reviews"><%- icon('message-square-reply') %><b><%= waiting %></b> <%= waiting === 1 ? 'review is' : 'reviews are' %> waiting for your reply</a><% } %>
+    <% if (!reviews.length) { %><%- include('../partials/empty', { ic: 'message-square', heading: 'No reviews yet', text: 'Reviews appear after customers receive their orders.' }) %><% } %>
+    <div class="stack"><% reviews.forEach(function (r) { %>
+      <%- include('../partials/review', { r: r, shop: biz.business_name, canReply: false }) %>
+    <% }) %></div>
+  </section>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

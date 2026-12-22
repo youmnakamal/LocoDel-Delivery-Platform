@@ -1,0 +1,202 @@
+<%- include('../partials/top') %>
+<%
+  const live = order.status === 'Placed' || order.status === 'In Progress';
+  const otherZone = addresses.filter(function (a) { return a.zone_name === order.zone_name; });
+%>
+<div class="page-head ph-hero">
+  <div><div class="row"><h1>Order #<%= order.order_id %></h1><span class="chip <%= h.statusClass(order.status) %>" style="font-size:14px;padding:5px 12px"><span class="dot"></span><%= order.status %></span></div>
+  <p>Placed <%= h.fmtDateTime(order.order_date) %> for delivery in <%= order.zone_name %>. <%= h.plural(parts.length, 'shop') %>, each with its own rider.</p></div><%- include('../partials/head-art') %>
+  <a class="btn btn-line" href="/customer/orders"><%- icon('arrow-left') %>All orders</a>
+</div>
+<% if (live && liveMap.legs.length) { %><%- include('../partials/livemap') %><% } %>
+<div class="story-bar">
+  <% if (story.length > 1) { %><button class="btn trip-btn" type="button" data-story-open><span class="trip-ring"><%- icon('play') %></span>Watch your order's trip</button><% } %>
+  <% if (order.status !== 'Cancelled') { %>
+  <div class="scratch" data-scratch="<%= order.order_id %>">
+    <div class="scratch-prize">
+      <% if (tryNext) { %><b>🎁 Try next: <%= tryNext.product %></b><span>from <%= tryNext.shop %>, <%= tryNext.price %></span><a href="/customer/business/<%= tryNext.id %>">Open the shop →</a>
+      <% } else { %><b>🎉 You are awesome!</b><span>Thanks for ordering from your neighbourhood.</span><% } %>
+    </div>
+    <canvas class="scratch-foil" aria-label="Scratch card: rub with your finger or mouse"></canvas>
+  </div>
+  <% } %>
+</div>
+<script type="application/json" data-story><%- JSON.stringify(story).replace(/</g, '\\u003c') %></script>
+<div class="grid g-side">
+  <div class="stack">
+  <% parts.forEach(function (p) { const its = items.filter(function (i) { return i.business_id === p.business_id; }); %>
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2><%= p.business_name %></h2><p><%= p.rider_name ? 'Rider: ' + p.rider_name : 'No rider yet' %></p></div>
+        <span class="chip <%= h.statusClass(p.status) %>"><span class="dot"></span><%= p.status %></span>
+      </div>
+      <% if (p.rider_name) { const c = p.contact || {}; const active = p.status === 'Assigned' || p.status === 'Picked Up'; const ph = c.phone ? String(c.phone).trim() : ''; %>
+      <div class="rider-card <%= active ? 'live' : '' %>">
+        <span class="rc-av"><%= h.initials(p.rider_name) %></span>
+        <div class="rc-info">
+          <span class="rc-role"><%= active ? (p.status === 'Picked Up' ? 'Your rider is on the way' : 'Your rider is heading to the shop') : 'Your rider' %></span>
+          <b class="rc-name"><%= p.rider_name %></b>
+          <span class="rc-meta"><% if (c.vehicle_type) { %><%- icon('bike') %> <%= c.vehicle_type %><% } %><% if (c.plate_no) { %> · plate <b><%= c.plate_no %></b><% } %></span>
+          <% if (ph) { %><span class="rc-phone"><%- icon('phone') %> <%= ph.replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3') %></span><% } %>
+        </div>
+        <% if (ph && active) { %>
+        <div class="rc-acts">
+          <a class="btn btn-go btn-sm" href="tel:<%= ph %>"><%- icon('phone') %>Call</a>
+          <a class="btn btn-line btn-sm" href="https://wa.me/2<%= ph %>" target="_blank" rel="noopener"><%- icon('message-circle') %>WhatsApp</a>
+          <button class="btn btn-line btn-sm" type="button" data-copy="<%= ph %>"><%- icon('copy') %>Copy</button>
+        </div>
+        <% } %>
+      </div>
+      <% } %>
+      <% if (!(live && liveMap.legs.length)) { %><%- include('../partials/route', { part: p, placedAt: order.order_date }) %><% } %>
+      <% if (p.eta) { %>
+      <div class="notice <%= p.eta.late ? 'warn' : 'info' %> mt">
+        <%- icon(p.eta.late ? 'clock-alert' : 'clock', 'lg') %>
+        <div><b><%= p.eta.late ? 'Running late. It was expected by ' + h.fmtTime(p.eta.eta) + ' on ' + h.fmtDate(p.eta.eta) + '.' : 'Estimated arrival ' + h.fmtTime(p.eta.eta) + ', in about ' + h.duration(p.eta.minutesLeft) + '.' %></b>
+          <span class="small">How we estimate: <%= p.eta.basis %> <%= p.status === 'Picked Up' ? 'Your rider picked it up at ' + h.fmtTime(p.picked_up_at) + ', so we add the ride time.' : 'It was assigned at ' + h.fmtTime(p.assigned_at) + ', so we add about ' + p.eta.prep + ' min to prepare and ' + p.eta.ride + ' min to ride.' %></span></div>
+      </div>
+      <% } else if (p.status === 'Delivered') { %>
+      <p class="small muted mt">Delivered at <%= h.fmtDateTime(p.delivered_at) %><%= p.picked_up_at && p.delivered_at ? ', ' + h.duration(h.minutesBetween(p.picked_up_at, p.delivered_at)) + ' after pick-up' : '' %>.</p>
+      <% } %>
+      <div class="mt">
+        <% its.forEach(function (i) { %><div class="row between small" style="padding:3px 0"><span><%= i.quantity %> × <%= i.product_name %><%= i.notes ? ' (' + i.notes + ')' : '' %></span><span><%= h.money(Number(i.unit_price) * i.quantity) %></span></div><% }) %>
+        <div class="row between small" style="padding:3px 0"><span class="muted">Delivery fee</span><span><%= h.money(p.delivery_fee) %></span></div>
+        <div class="row between" style="border-top:1px solid var(--line-2);margin-top:6px;padding-top:8px"><b>Part total</b><b><%= h.money(Number(p.total_price) + Number(p.delivery_fee)) %></b></div>
+      </div>
+      <% if (p.status === 'Delivered') { %>
+      <div class="grid g2 mt">
+        <div class="flat">
+          <% if (p.has_feedback) { %><p class="small"><%- icon('circle-check') %> You reviewed <%= p.business_name %>. Thank you!</p>
+          <% } else { %>
+          <form method="post" action="/customer/orders/<%= order.order_id %>/parts/<%= p.suborder_id %>/feedback" class="stack" data-validate>
+            <b>Review <%= p.business_name %></b>
+            <div class="field"><span class="label req">Your rating</span><%- include('../partials/faces', { name: 'rating', prefix: 'fb' + p.suborder_id, label: 'Rating' }) %></div>
+            <div class="field"><label for="hl<%= p.suborder_id %>" class="req">Headline</label><input id="hl<%= p.suborder_id %>" name="headline" maxlength="100" required placeholder="Hot and tasty"></div>
+            <div class="field"><label for="ds<%= p.suborder_id %>">Details</label><textarea id="ds<%= p.suborder_id %>" name="description" maxlength="500" placeholder="What did you like or not? Tap the chips below to add quickly."></textarea><div class="note-chips" data-chips="description"><button type="button" data-chip="Arrived hot">🔥 Arrived hot</button><button type="button" data-chip="Fresh">🥗 Fresh</button><button type="button" data-chip="Tasty">😋 Tasty</button><button type="button" data-chip="Well packed">📦 Well packed</button><button type="button" data-chip="Fast delivery">⚡ Fast delivery</button><button type="button" data-chip="Friendly rider">🛵 Friendly rider</button><button type="button" data-chip="Arrived cold">🥶 Arrived cold</button><button type="button" data-chip="Late delivery">⏰ Late</button></div></div>
+            <button class="btn btn-go btn-sm" type="submit">Send review</button>
+          </form>
+          <% } %>
+        </div>
+        <div class="flat">
+          <% if (p.rider_rating) { %><div class="row small" style="gap:10px;align-items:center"><%- include('../partials/faces', { chosen: Number(p.rider_rating), name: '', prefix: '', label: '' }) %><span>You rated <%= p.rider_name %>. Thank you!</span></div>
+          <% } else if (p.rider_name) { %>
+          <form method="post" action="/customer/orders/<%= order.order_id %>/parts/<%= p.suborder_id %>/rate" class="stack" data-validate>
+            <b>Rate your rider, <%= p.rider_name %></b>
+            <div class="field"><%- include('../partials/faces', { name: 'rider_rating', prefix: 'rr' + p.suborder_id, label: 'Rider rating' }) %></div>
+            <button class="btn btn-go btn-sm" type="submit">Rate rider</button>
+          </form>
+          <% } %>
+          <% if (p.rider_name) { %>
+          <div class="tip" data-tip="<%= order.order_id %>-<%= p.suborder_id %>" data-rider="<%= p.rider_name.split(' ')[0] %>">
+            <b class="tip-q"><%- icon('heart-handshake') %> Thank <%= p.rider_name.split(' ')[0] %> with a tip</b>
+            <div class="tip-amts"><button type="button" data-amt="5">5 EGP</button><button type="button" data-amt="10">10 EGP</button><button type="button" data-amt="20">20 EGP</button><button type="button" data-amt="50">50 EGP</button></div>
+            <p class="tip-done" hidden></p>
+            <small class="tip-note">Demo feature: nothing is charged and it is not saved in the database.</small>
+          </div>
+          <% } %>
+        </div>
+      </div>
+      <% } %>
+    </section>
+  <% }) %>
+  </div>
+  <aside class="stack">
+    <section class="receipt" style="position:relative;top:0">
+      <h2>Payment</h2>
+      <div class="line mt"><span>Paid by</span><b><%= order.payment_method || '—' %></b></div>
+      <% if (Number(order.discount_amount) > 0) { %><div class="line minus"><span>Voucher discount</span><span>− <%= h.money(order.discount_amount) %></span></div><% } %>
+      <% if (Number(order.refunded_amount) > 0) { %><div class="line"><span>Refunded</span><span style="color:var(--green-d);font-weight:700"><%= h.money(order.refunded_amount) %></span></div><% } %>
+      <div class="line total"><span>Total</span><span><%= h.money(order.total_amount) %></span></div>
+      <button class="btn btn-line btn-block mt" type="button" onclick="window.print()"><%- icon('printer') %>Print or save receipt</button>
+    </section>
+    <a class="help-cta" href="/customer/help?order=<%= order.order_id %>"><span class="hp-ic"><%- icon('headset') %></span><span><b>Something wrong with this order?</b><small>Chat with LocoDel Care, a real person answers you here.</small></span><%- icon('chevron-right') %></a>
+    <% if (cancellable) { %>
+    <section class="panel">
+      <h2>Cancel this order</h2>
+      <p class="small muted mt-s">Possible until a rider picks up any part. <%= refund > 0 ? h.money(refund) + ' will go back to your wallet.' : 'You chose cash, so nothing was charged and nothing needs refunding.' %></p>
+      <form method="post" action="/customer/orders/<%= order.order_id %>/cancel" class="mt" data-confirm="Cancel order #<%= order.order_id %>?" data-confirm-text="Every part of the order is cancelled and riders are released. <%= refund > 0 ? h.money(refund) + ' will be refunded to your wallet.' : 'You paid cash, so there is nothing to refund.' %> This cannot be undone." data-confirm-ok="Cancel order" data-danger>
+        <button class="btn btn-danger btn-block" type="submit"><%- icon('circle-x') %>Cancel order<%= refund > 0 ? ' and refund ' + h.money(refund) : '' %></button>
+      </form>
+    </section>
+    <% } else if (live) { %>
+    <div class="notice"><%- icon('info') %><div class="small">A part of this order was already picked up, so it can no longer be cancelled.</div></div>
+    <% } %>
+    <section class="panel">
+      <h2>Order again</h2>
+      <p class="small muted mt-s">Copies the products that are still available into a new cart, delivered in <%= order.zone_name %>.</p>
+      <% if (!otherZone.length) { %>
+        <div class="notice sun mt"><%- icon('map-pin', 'lg') %><div class="small"><b>You have no address in <%= order.zone_name %>.</b><a href="/customer/addresses">Add one</a> to reorder.</div></div>
+      <% } else { %>
+      <form method="post" action="/customer/orders/<%= order.order_id %>/reorder" class="stack mt" data-validate>
+        <div class="field"><label for="re-addr" class="req">Deliver to</label>
+          <select id="re-addr" name="address_id" required>
+            <% addresses.forEach(function (a) { const ok = a.zone_name === order.zone_name; %><option value="<%= a.address_id %>" <%= ok ? '' : 'disabled' %> <%= ok && a.is_active ? 'selected' : '' %>><%= a.description %>, <%= a.zone_name %><%= ok ? '' : ' (other zone)' %></option><% }) %>
+          </select><span class="hint">The address becomes your active address.</span></div>
+        <button class="btn btn-ink" type="submit"><%- icon('repeat') %>Reorder</button>
+      </form>
+      <% } %>
+    </section>
+  </aside>
+</div>
+<% if (placed) { %>
+<canvas class="confetti" data-confetti aria-hidden="true"></canvas>
+<div class="placed" data-placed role="dialog" aria-modal="true" aria-labelledby="placed-title">
+  <div class="placed-card">
+    <svg class="placed-route" viewBox="0 0 420 140" aria-hidden="true">
+      <path d="M20 112 C 110 30, 170 140, 250 74 S 360 24, 400 40" pathLength="100"/>
+      <circle cx="20" cy="112" r="9"/><circle class="end" cx="400" cy="40" r="15"/>
+      <image class="placed-rider" href="/public/img/scene/scooter.png" width="56" height="56" x="-28" y="-40">
+        <animateMotion dur="2.4s" begin="1.1s" fill="freeze" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".5 0 .3 1" path="M20 112 C 110 30, 170 140, 250 74 S 360 24, 400 40"/>
+      </image>
+    </svg>
+    <span class="placed-check"><%- icon('check') %></span>
+    <p class="placed-yay">Yalla, it's happening!</p>
+    <h2 id="placed-title">Order <span class="hash">#<%= order.order_id %></span> is placed</h2>
+    <p>On its way to <b><%= me.active_address || 'your address' %></b><%= me.active_zone ? ', ' + me.active_zone : '' %>. <%= parts.length > 1 ? h.plural(parts.length, 'shop') + ' are preparing it, each with its own rider.' : 'The shop is preparing it now.' %></p>
+    <button class="btn btn-go" type="button" data-placed-close><%- icon('map') %>Track my order</button>
+  </div>
+</div>
+<% } %>
+<% if (cancelledNow) { %>
+<div class="placed sad" data-sad role="dialog" aria-modal="true" aria-labelledby="sad-title">
+  <div class="placed-card sad-card">
+    <div class="sad-scene" aria-hidden="true">
+      <span class="sad-drop d1"></span><span class="sad-drop d2"></span><span class="sad-drop d3"></span><span class="sad-drop d4"></span><span class="sad-drop d5"></span>
+      <img class="sad-box" src="/public/img/scene/takeout.png" alt="">
+    </div>
+    <p class="placed-yay">Oh no&hellip;</p>
+    <h2 id="sad-title">Order <span class="hash">#<%= order.order_id %></span> is cancelled</h2>
+    <p><%= refundNow > 0 ? h.money(refundNow) + ' went back to your wallet.' : 'You paid cash, so nothing was charged.' %> The shops and riders were told. We hope to see you again soon.</p>
+    <div class="row" style="justify-content:center;gap:10px">
+      <a class="btn btn-go" href="/customer"><%- icon('house') %>Find something else</a>
+      <button class="btn btn-line" type="button" data-sad-close>Close</button>
+    </div>
+  </div>
+</div>
+<% } %>
+<section class="print-receipt" aria-hidden="true">
+  <div class="pr-head"><div class="pr-brand"><%- include('../partials/logo') %><b>LocoDel</b></div><div class="pr-title"><h1>Receipt</h1><p>Order #<%= order.order_id %></p></div></div>
+  <div class="pr-meta">
+    <div><span>Customer</span><b><%= user.name %></b></div>
+    <div><span>Placed</span><b><%= h.fmtDateTime(order.order_date) %></b></div>
+    <div><span>Zone</span><b><%= order.zone_name %></b></div>
+    <div><span>Status</span><b><%= order.status %></b></div>
+    <div><span>Paid by</span><b><%= order.payment_method || '—' %></b></div>
+  </div>
+  <% parts.forEach(function (p) { const its = items.filter(function (i) { return i.business_id === p.business_id; }); %>
+  <div class="pr-part">
+    <h2><%= p.business_name %> <small><%= p.status %></small></h2>
+    <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
+      <% its.forEach(function (i) { %><tr><td><%= i.product_name %><%= i.notes ? ' (' + i.notes + ')' : '' %></td><td><%= i.quantity %></td><td><%= h.money(i.unit_price) %></td><td><%= h.money(Number(i.unit_price) * i.quantity) %></td></tr><% }) %>
+      <tr class="pr-fee"><td colspan="3">Delivery fee</td><td><%= h.money(p.delivery_fee) %></td></tr>
+    </tbody></table>
+  </div>
+  <% }) %>
+  <div class="pr-total">
+    <% if (Number(order.discount_amount) > 0) { %><div><span>Voucher discount</span><b>− <%= h.money(order.discount_amount) %></b></div><% } %>
+    <% if (Number(order.refunded_amount) > 0) { %><div><span>Refunded</span><b><%= h.money(order.refunded_amount) %></b></div><% } %>
+    <div class="big"><span>Total</span><b><%= h.money(order.total_amount) %></b></div>
+  </div>
+  <p class="pr-foot">Thank you for ordering from your neighbourhood. LocoDel, Team 56.</p>
+</section>
+<%- include('../partials/bottom') %>

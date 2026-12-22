@@ -1,0 +1,24 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero">
+  <div><h1><%= mode === 'search' ? (q ? 'Shops matching "' + q + '"' : 'Search shops') : (category ? category : 'Browse by category') %></h1>
+  <p><%= mode === 'search' ? 'Active shops in ' + (me.active_zone || 'your zone') + ', exact matches first.' : 'Shops with available ' + (category || '').toLowerCase() + ', nearest zone first, then fastest delivery.' %></p></div><%- include('../partials/head-art') %>
+</div>
+<%- include('../partials/cart-start') %>
+<section class="panel" style="margin-bottom:22px">
+  <form method="get" action="/customer/search" class="row" role="search">
+    <div class="searchbox" style="flex:1;min-width:220px"><%- icon('search') %><input type="search" name="q" value="<%= q || '' %>" placeholder="Search shops by name" aria-label="Search businesses by name" required></div>
+    <button class="btn btn-ink" type="submit">Search</button>
+  </form>
+  <% if (typeof categories !== 'undefined' && categories) { %>
+  <div class="row mt"><span class="small muted" style="font-weight:650">Categories:</span><% categories.forEach(function (c) { %><a class="chip <%= c.category === category ? 'on' : '' %>" href="/customer/category?c=<%= encodeURIComponent(c.category) %>"><%= c.category %></a><% }) %></div>
+  <% } %>
+</section>
+<% if (mode === 'category' && results.some(function (r) { return r.same_zone === 0; })) { %>
+<div class="notice info" style="margin-bottom:18px"><%- icon('info', 'lg') %><div><b>Some shops are in other zones.</b>They are marked with their zone. To order from them, switch to an address in that zone.</div></div>
+<% } %>
+<% if (!results.length) { %>
+<section class="panel"><%- include('../partials/empty', { ic: 'search-x', heading: mode === 'search' ? 'No shop in ' + (me.active_zone || 'your zone') + ' matches "' + (q || '') + '"' : 'No shop sells this right now', text: mode === 'search' ? 'Check the spelling, try part of the name, or browse a category.' : 'Pick another category.' }) %></section>
+<% } else { %>
+<div class="biz-grid"><% results.forEach(function (b) { %><%- include('../partials/biz-card', { b: b }) %><% }) %></div>
+<% } %>
+<%- include('../partials/bottom') %>

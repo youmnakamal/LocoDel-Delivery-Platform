@@ -1,0 +1,96 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero">
+  <div><h1>Businesses</h1><p>Approve new businesses, suspend those that break the rules<%= isSuper ? ', and reinstate them when fixed' : '' %>.</p></div><%- include('../partials/head-art') %>
+</div>
+<nav class="tabs" aria-label="Business lists">
+  <a href="?tab=pending" class="<%= tab === 'pending' ? 'on' : '' %>"><%- icon('hourglass') %>Awaiting approval <span class="n"><%= pending.length %></span></a>
+  <a href="?tab=all" class="<%= tab === 'all' ? 'on' : '' %>"><%- icon('list') %>All profiles</a>
+</nav>
+
+<% if (tab === 'pending') { %>
+<section class="queue">
+  <% if (!pending.length) { %>
+    <div class="queue-done"><img src="/public/img/scene/check.png" alt=""><h2>You are all caught up</h2><p>No business is waiting for approval.</p></div>
+  <% } else { %>
+  <p class="queue-lead"><b><%= h.plural(pending.length, 'business') %></b> waiting for a decision. Approved businesses start selling right away.</p>
+  <div class="queue-grid">
+  <% pending.forEach(function (b, i) { const mine = isSuper || b.zone_name === admin.zone_name; const cv = photos.cover(b); const lg = photos.logo(b); %>
+    <article class="qcard" style="--i:<%= i %>">
+      <div class="qcard-cover"><img src="<%= cv.src %>" alt=""><span class="qcard-type"><%- icon(b.business_type === 'Pharmacy' ? 'pill' : 'utensils') %><%= b.business_type %></span></div>
+      <span class="qcard-logo"><img src="<%= lg %>" alt=""></span>
+      <h3><%= b.business_name %></h3>
+      <p class="qcard-meta"><span class="ztag"><%- icon('map-pin') %><%= b.zone_name %></span><span class="qcard-by">by <b><%= b.partner_name %></b></span></p>
+      <% if (!mine) { %><p class="small muted">Not in your zone. Only the Super Admin or the admin of <%= b.zone_name %> can decide.</p><% } %>
+      <div class="qcard-acts">
+        <form method="post" action="/admin/businesses/<%= b.business_id %>/reject" data-confirm="Reject <%= b.business_name %>?" data-confirm-text="The partner will see it as Rejected and will need to register it again." data-confirm-ok="Reject" data-danger><button class="btn qbtn-no" type="submit"><%- icon('x') %>Reject</button></form>
+        <form method="post" action="/admin/businesses/<%= b.business_id %>/approve"><button class="btn qbtn-yes" type="submit"><%- icon('check') %>Approve</button></form>
+      </div>
+    </article>
+  <% }) %>
+  </div>
+  <% } %>
+</section>
+<% } else { %>
+<section class="bwrap">
+  <form class="filters" method="get" action="/admin/businesses">
+    <input type="hidden" name="tab" value="all">
+    <div class="field"><label for="f-status">Status</label>
+      <select id="f-status" name="status" onchange="this.form.submit()">
+        <option value="">Any status</option>
+        <% ['Active', 'Pending', 'Suspended', 'Rejected'].forEach(function (s) { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %> (<%= counts[s] || 0 %>)</option><% }) %>
+      </select></div>
+    <div class="field"><label for="f-type">Type</label>
+      <select id="f-type" name="type" onchange="this.form.submit()">
+        <option value="">Restaurants and pharmacies</option>
+        <% ['Restaurant', 'Pharmacy'].forEach(function (s) { %><option value="<%= s %>" <%= filters.type === s ? 'selected' : '' %>><%= s %></option><% }) %>
+      </select></div>
+    <div class="field"><label for="f-zone">Zone</label>
+      <select id="f-zone" name="zone" onchange="this.form.submit()">
+        <option value="">All zones</option>
+        <% zones.forEach(function (z) { %><option value="<%= z.zone_name %>" <%= filters.zone === z.zone_name ? 'selected' : '' %>><%= z.zone_name %></option><% }) %>
+      </select></div>
+    <noscript><button class="btn btn-line" type="submit">Filter</button></noscript>
+    <% if (filters.status || filters.type || filters.zone) { %><a class="btn btn-ghost" href="/admin/businesses?tab=all&zone=">Clear filters</a><% } %>
+  </form>
+  <% if (!all.length) { %>
+    <%- include('../partials/empty', { ic: 'search-x', heading: 'No business matches these filters', text: 'Change or clear the filters.' }) %>
+  <% } else { %>
+  <div class="bgrid">
+  <% all.forEach(function (b, i) { const cv = photos.cover(b); const lg = photos.logo(b); %>
+    <article class="bcard st-card-<%= String(b.status).toLowerCase() %>" style="--i:<%= i %>">
+      <div class="bcard-cover"><img src="<%= cv.src %>" alt="" loading="lazy"><span class="chip <%= h.statusClass(b.status) %>"><span class="dot"></span><%= b.status %></span></div>
+      <div class="bcard-body">
+        <span class="bcard-logo"><img src="<%= lg %>" alt=""></span>
+        <h3><%= b.business_name %></h3>
+        <p class="bcard-meta"><span><%- icon(b.business_type === 'Pharmacy' ? 'pill' : 'utensils') %><%= b.business_type %></span><span><%- icon('map-pin') %><%= b.zone_name %></span><span><%- icon('clock') %><%= h.hours(b.opening_hour, b.closing_hour) %></span></p>
+        <p class="bcard-by">Partner: <b><%= b.partner_name %></b></p>
+        <% if (b.status === 'Suspended' && reasons[b.business_id]) { %><p class="bcard-why"><%- icon('triangle-alert') %><%= reasons[b.business_id] %></p><% } %>
+        <div class="bcard-act">
+          <% if (b.status === 'Active') { %>
+            <button class="btn btn-sm bbtn-stop" type="button" data-open="suspend-dialog" data-action="/admin/businesses/<%= b.business_id %>/suspend" data-fill="<%= JSON.stringify({ bname: b.business_name, reason: '' }) %>"><%- icon('ban') %>Suspend</button>
+          <% } else if (b.status === 'Suspended' && isSuper) { %>
+            <form method="post" action="/admin/businesses/<%= b.business_id %>/reinstate" data-confirm="Reinstate <%= b.business_name %>?" data-confirm-text="It becomes Active again and its partner can reactivate its products." data-confirm-ok="Reinstate"><button class="btn btn-go btn-sm" type="submit"><%- icon('rotate-ccw') %>Reinstate</button></form>
+          <% } else if (b.status === 'Pending') { %>
+            <a class="btn btn-sm btn-line" href="/admin/businesses?tab=pending"><%- icon('hourglass') %>Review</a>
+          <% } else { %><span class="muted small">No action</span><% } %>
+        </div>
+      </div>
+    </article>
+  <% }) %>
+  </div>
+  <% } %>
+</section>
+<% } %>
+
+<dialog class="modal" id="suspend-dialog" aria-labelledby="suspend-title">
+  <form method="post" data-validate>
+    <div class="modal-body">
+      <div class="modal-ic danger"><%- icon('ban', 'lg') %></div>
+      <h2 id="suspend-title">Suspend <span data-text="bname"></span>?</h2>
+      <p>Its products are hidden at once. Orders not yet picked up are cancelled, and customers who paid by card or wallet are refunded to their wallet. Only a Super Admin can reinstate it.</p>
+      <div class="field mt"><label for="reason" class="req">Reason the partner will see</label><textarea id="reason" name="reason" maxlength="255" required placeholder="For example: hygiene violation found during inspection"></textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-line" type="button" data-close>Cancel</button><button class="btn btn-danger-solid" type="submit"><%- icon('ban') %>Suspend business</button></div>
+  </form>
+</dialog>
+<%- include('../partials/bottom') %>

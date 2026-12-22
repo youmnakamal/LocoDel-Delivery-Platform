@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' – ' : '' %>LocoDel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23FDD87A'/><path d='M4.5 8.2 Q10.5 3.2 17.4 6.6 L10.2 23.6 Z' fill='%23E2521A'/><g transform='rotate(-38 22.5 21)'><rect x='16' y='17.2' width='13' height='7.6' rx='3.8' fill='white' stroke='%2312163F' stroke-width='1.2'/><path d='M19.8 17.2 a3.8 3.8 0 0 0 0 7.6 H22.5 V17.2 Z' fill='%2312163F'/></g></svg>">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#E2521A">
+  <link rel="apple-touch-icon" href="/public/app/apple-touch-icon.png">
+  <link rel="stylesheet" href="/public/css/app.css?v=<%= ASSET %>">
+  <script>
+    // Remembered settings, applied before the page shows: dark mode and language
+    (function () { try { var d = document.documentElement, t = localStorage.getItem('locodel-theme'), l = localStorage.getItem('locodel-lang');
+      if (t === 'dark') d.setAttribute('data-theme', 'dark'); if (l === 'ar') { d.setAttribute('lang', 'ar'); d.setAttribute('dir', 'rtl'); d.classList.add('i18n-wait'); setTimeout(function () { d.classList.remove('i18n-wait'); }, 1500); } } catch (e) {} })();
+  </script>
+  <script src="/public/js/i18n-ar.js" defer></script>
+  <script src="/public/js/demo.js?v=<%= ASSET %>" defer></script>
+</head>

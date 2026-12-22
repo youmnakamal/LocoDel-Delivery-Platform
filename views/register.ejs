@@ -1,0 +1,48 @@
+<%- include('partials/head') %>
+<body class="role-<%= role %> is-public">
+<%
+  const copy = {
+    customer: ['Everything nearby, delivered.', 'Create your account, add your address, and order from the shops in your zone.'],
+    partner: ['Bring your shop to LocoDel.', 'Create your partner account, then register your restaurant or pharmacy for approval.'],
+    rider: ['Ride with LocoDel.', 'Tell us about your vehicle and the zone you ride in. You keep 80% of every delivery fee.']
+  }[role];
+  const icons = { customer: 'shopping-bag', partner: 'store', rider: 'bike' };
+%>
+<div class="public">
+  <%- include('partials/public-left', { heading: copy[0], lede: copy[1] }) %>
+  <section class="public-right">
+    <div class="auth-card wide">
+      <nav class="role-switch" aria-label="Register as">
+        <% ['customer', 'partner', 'rider'].forEach(function (r) { %><a href="/register/<%= r %>" class="<%= r === role ? 'on' : '' %>"><%- icon(icons[r]) %><%= roles[r].label %></a><% }) %>
+      </nav>
+      <h1>Create a <%= roles[role].label.toLowerCase() %> account</h1>
+      <p class="muted mt-s">Fields marked <span style="color:var(--red)">*</span> are required.</p>
+      <form method="post" action="/register/<%= role %>" class="mt" data-validate>
+        <div class="form-grid">
+          <%- include('partials/person-fields') %>
+          <% if (role === 'rider') { %>
+          <div class="field full" style="margin-top:6px"><h3>Your vehicle</h3></div>
+          <div class="field"><label for="vehicle_type" class="req">Vehicle</label>
+            <select id="vehicle_type" name="vehicle_type" required>
+              <option value="">Choose…</option>
+              <% ['Motorcycle', 'Bicycle', 'Car', 'Scooter'].forEach(function (v) { %><option <%= old.vehicle_type === v ? 'selected' : '' %>><%= v %></option><% }) %>
+            </select></div>
+          <div class="field"><label for="zone_id" class="req">Zone you ride in</label>
+            <select id="zone_id" name="zone_id" required>
+              <option value="">Choose…</option>
+              <% zones.forEach(function (z) { %><option value="<%= z.zone_id %>" <%= String(old.zone_id) === String(z.zone_id) ? 'selected' : '' %>><%= z.zone_name %> (fee <%= h.money(z.delivery_fee) %>)</option><% }) %>
+            </select></div>
+          <div class="field"><label for="plate_no" class="req">Plate number</label><input id="plate_no" name="plate_no" type="text" maxlength="15" required value="<%= old.plate_no || '' %>" placeholder="MAA-1234"></div>
+          <div class="field"><label for="license_no" class="req">License number</label><input id="license_no" name="license_no" type="text" maxlength="20" required value="<%= old.license_no || '' %>"></div>
+          <% } %>
+        </div>
+        <button class="btn btn-go btn-lg btn-block mt" type="submit"><%- icon('user-plus') %>Create account</button>
+      </form>
+      <p class="muted mt small">Already registered? <a href="/login/<%= role %>">Log in</a>. <a href="/choose">Choose another account type</a></p>
+    </div>
+  </section>
+</div>
+<%- include('partials/toasts') %>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body>
+</html>

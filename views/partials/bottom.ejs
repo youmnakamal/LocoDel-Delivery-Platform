@@ -1,0 +1,24 @@
+    </main>
+  </div>
+</div>
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="modal-body">
+    <div class="modal-ic" id="confirm-icon"><%- icon('triangle-alert', 'lg') %></div>
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-text"></p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-line" type="button" data-close>Keep it</button>
+    <button class="btn btn-go" type="button" id="confirm-ok">Confirm</button>
+  </div>
+</dialog>
+<dialog class="palette" id="palette" aria-label="Quick search">
+  <div class="pal-in"><%- icon('search') %><input type="text" id="pal-q" placeholder="Search pages, shops, products, orders" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list"><button class="mic" type="button" data-voice="palette" aria-label="Search by voice" title="Search by voice" hidden><%- icon('mic') %></button><kbd>Esc</kbd></div>
+  <ul class="pal-list" id="pal-list" role="listbox"></ul>
+  <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span></div>
+</dialog>
+<%- include('toasts') %>
+<% if (typeof charts !== 'undefined' && charts) { %><script src="/vendor/chart.js/chart.umd.min.js"></script><% } %>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body>
+</html>

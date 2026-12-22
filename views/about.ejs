@@ -1,0 +1,94 @@
+<%- include('partials/head') %>
+<body class="about-body">
+<%
+  const demos = [
+    { role: 'customer', u: 'ahmed.salem', p: 'Pass@017', t: 'Customer', d: 'Order, pay, track the rider live', img: 'bags' },
+    { role: 'partner', u: 'tarek.fouad', p: 'Pass@004', t: 'Partner', d: 'Kitchen tickets, menu, sales', img: 'cook' },
+    { role: 'rider', u: 'ali.ibrahim', p: 'Pass@012', t: 'Rider', d: 'Map, slide to confirm, earnings', img: 'scooter' },
+    { role: 'admin', u: 'mona.hassan', p: 'Pass@001', t: 'Admin', d: 'Health, insights, day report', img: 'satellite' }
+  ];
+  const feats = [
+    ['shopping-bag', 'Moving food wall', 'Real product photos slide past on the start page.'],
+    ['ferris-wheel', 'Spin the wheel', 'Can’t decide? The wheel picks a dish near you.'],
+    ['map', 'Live map', 'The rider moves along the real streets to your door.'],
+    ['credit-card', 'Picture cards', 'Saved cards look like real bank cards at checkout.'],
+    ['ticket', 'Coupon tickets', 'Scissors cut the voucher when you use it.'],
+    ['phone', 'Call your rider', 'Name, plate, phone, Call and WhatsApp.'],
+    ['heart-handshake', 'Rider tips', 'Say thanks after the delivery.'],
+    ['repeat', 'Order again', 'Last order back in the cart in one tap.'],
+    ['bike', 'Slide to confirm', 'Riders slide to mark picked up and delivered.'],
+    ['chart-column', 'Insights + day report', 'Charts for admins and a printable day report.'],
+    ['languages', 'Arabic + dark mode', 'Right-to-left Arabic and a full dark theme.'],
+    ['volume-2', 'Sounds made in code', 'Chimes, bells and fanfares, no audio files.'],
+    ['compass', 'Guided tour', 'A first-visit tour of the best parts.'],
+    ['app-window', 'Installs like an app', 'Its own icon and window on the computer.'],
+    ['circle-alert', 'Kind error messages', 'Every error says what went wrong and how to fix it.'],
+    ['gift', 'Birthday surprise', 'Confetti on the customer’s birthday.']
+  ];
+%>
+<header class="ab-top">
+  <a class="brand" href="/"><%- include('partials/logo') %><span class="brand-name">LocoDel</span></a>
+  <button class="btn btn-sm ab-demo-btn" type="button" data-demo-start>▶ Watch the demo</button>
+  <a class="btn btn-sm ab-start" href="/choose"><%- icon('log-in') %>Open the website</a>
+</header>
+
+<section class="ab-hero">
+  <p class="ab-eye">CSEN501 Databases I · Milestone 3 · Team 56</p>
+  <h1>A delivery marketplace,<br><i>built on our own database.</i></h1>
+  <p class="ab-lede">Four apps in one website (customers, shop partners, riders and admins) on SQL Server. Every action goes through the stored procedures, functions and views of Milestone 2.</p>
+  <div class="ab-stats">
+    <div><b data-count="4">4</b><span>interfaces</span></div>
+    <div><b data-count="<%= stats.pages %>"><%= stats.pages %></b><span>page templates</span></div>
+    <div><b data-count="<%= stats.used %>"><%= stats.used %></b><span>database procedures, functions and views used</span></div>
+    <div><b data-count="<%= stats.routes %>"><%= stats.routes %></b><span>actions and pages on the server</span></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <h2>Try it in one tap</h2>
+  <p class="ab-sub">Each card signs in with a demo account from the sample data.</p>
+  <div class="ab-demos">
+    <% demos.forEach(function (d, i) { %>
+    <form method="post" action="/login/<%= d.role %>" class="ab-demo" style="--i:<%= i %>">
+      <input type="hidden" name="username" value="<%= d.u %>"><input type="hidden" name="password" value="<%= d.p %>">
+      <button type="submit"><img src="/public/img/scene/<%= d.img %>.png" alt=""><b><%= d.t %></b><span><%= d.d %></span><em><%- icon('arrow-right') %> Enter as <%= d.t.toLowerCase() %></em></button>
+    </form>
+    <% }) %>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <h2>How it works</h2>
+  <p class="ab-sub">One click on the website travels like this.</p>
+  <div class="ab-flow">
+    <div class="ab-node n1"><%- icon('monitor-smartphone') %><b>Browser</b><span>Pages in EJS, a little JavaScript, works on phones</span></div>
+    <div class="ab-arrow"><%- icon('arrow-right') %></div>
+    <div class="ab-node n2"><%- icon('server') %><b>Node.js + Express</b><span>One route file per interface; checks the session and the input</span></div>
+    <div class="ab-arrow"><%- icon('arrow-right') %></div>
+    <div class="ab-node n3"><%- icon('database') %><b>SQL Server</b><span>Milestone 2 procedures do the work; return codes become friendly messages</span></div>
+  </div>
+  <p class="ab-note">The business logic stays in the database: the website never rewrites it. Our extra read-only helpers live in Team_56.sql.</p>
+</section>
+
+<section class="ab-sec">
+  <h2>What makes it special</h2>
+  <div class="ab-feats">
+    <% feats.forEach(function (f, i) { %><div class="ab-feat" style="--i:<%= i %>"><span><%- icon(f[0]) %></span><b><%= f[1] %></b><small><%= f[2] %></small></div><% }) %>
+  </div>
+</section>
+
+<footer class="ab-foot">
+  <a class="btn btn-go btn-lg" href="/choose"><%- icon('log-in') %>Open LocoDel</a>
+  <p>German University in Cairo · CSEN501 Databases I · Milestone 3 · Team 56</p>
+</footer>
+<%- include('partials/toasts') %>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+<script>
+  (function () {
+    var els = document.querySelectorAll('.ab-stats [data-count]');
+    els.forEach(function (el) { var to = +el.dataset.count, t0 = performance.now();
+      (function step(t) { var k = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0); });
+  })();
+</script>
+</body>
+</html>

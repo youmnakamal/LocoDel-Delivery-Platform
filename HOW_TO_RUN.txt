@@ -1,0 +1,56 @@
+LocoDel - Team 56 - How to run the website on a Windows laptop
+================================================================
+
+You need two free programs. Skip any you already have.
+
+1. Node.js
+   Go to https://nodejs.org/en/download and install version 22 (LTS) with the default options.
+   Do not use Node 26: the package that signs in to SQL Server with your Windows account
+   does not install on it yet, and the site then says "Could not connect to the database".
+
+2. SQL Server Express
+   Go to https://www.microsoft.com/sql-server/sql-server-downloads, download "Express",
+   run it and choose "Basic". Keep the default name (SQLEXPRESS).
+
+Then:
+
+3. Extract Team_56.zip (right-click > Extract All...). Open the Team_56 folder.
+
+4. Double-click start.bat.
+   - The first time it downloads the website's packages (about a minute, needs internet).
+   - The first time it also creates the database by itself from the sql folder
+     (MS3_Database_Solution.sql, then seed_data.sql, then Team_56.sql). Nothing to run by hand.
+   - Your browser opens http://localhost:5056 by itself.
+
+   If Windows says "Smart App Control blocked a file", click Okay and do this instead:
+   click the folder's address bar, type cmd and press Enter, then type
+       npm install
+   press Enter, wait until it finishes, then type
+       npm start
+   and press Enter. Open http://localhost:5056 in your browser.
+
+5. Keep the black window open while you use the website. Closing it stops the website.
+
+Accounts to try (from seed_data.sql)
+   Customer   ahmed.salem     Pass@017
+   Business   tarek.fouad     Pass@004
+   Rider      ali.ibrahim     Pass@012
+   Admin      mona.hassan     Pass@001
+
+If something goes wrong
+   - "Query timeout expired" or the site is very slow: another program is holding the database.
+     Close SQL Server Management Studio / Visual Studio query windows, then open "Services",
+     right-click "SQL Server (SQLEXPRESS)" and choose Restart. Run start.bat again.
+   - "Could not reach SQL Server": SQL Server is not installed or not running. Open "Services"
+     and start "SQL Server (SQLEXPRESS)".
+   - To use a SQL login instead of the Windows login, or another server name, edit config.js
+     (DB_SERVER, DB_USER, DB_PASSWORD).
+
+Photos: shop logos and product photos are in public/shops. Other photos load from the internet;
+without internet the site shows drawings instead.
+
+ON A MAC
+--------
+1. Install Node.js (LTS) from nodejs.org and Docker Desktop from docker.com.
+2. Double-click start-mac.command (first time: right-click it -> Open -> Open).
+   It starts SQL Server inside Docker, installs the packages, builds the database and opens the website.

@@ -1,0 +1,24 @@
+<%
+  // A part of an order on its journey: Placed -> Rider assigned -> Picked up -> Delivered
+  const steps = [
+    { k: 'Placed', label: 'Placed', ic: 'receipt-text', t: typeof placedAt !== 'undefined' ? placedAt : null },
+    { k: 'Assigned', label: 'Rider assigned', ic: 'user-check', t: part.assigned_at },
+    { k: 'Picked Up', label: 'Picked up', ic: 'package', t: part.picked_up_at },
+    { k: 'Delivered', label: 'Delivered', ic: 'house', t: part.delivered_at }
+  ];
+  const cancelled = part.status === 'Cancelled';
+  let idx = steps.findIndex(function (s) { return s.k === part.status; });
+  if (cancelled) idx = part.picked_up_at ? 2 : (part.assigned_at ? 1 : 0);
+  const p = idx <= 0 ? 0 : idx / (steps.length - 1);
+%>
+<div class="route <%= cancelled ? 'cancelled' : '' %>" style="--n:4;--p:<%= p %>" role="list" aria-label="Progress of this part">
+  <span class="fill" aria-hidden="true"></span>
+  <% if (!cancelled) { %><span class="route-ride<%= idx >= 3 ? ' home' : '' %>" aria-hidden="true"><img src="/public/img/scene/scooter.png" alt=""></span><% } %>
+  <% steps.forEach(function (s, i) { const cls = i < idx ? 'done' : (i === idx ? 'now' : ''); %>
+  <div class="stop <%= cls %>" role="listitem" <%= i === idx ? 'aria-current=step' : '' %>>
+    <i><%- (cancelled && i === idx) ? icon('x') : (i < idx || (i === idx && s.k === 'Delivered')) ? icon('check') : icon(s.ic) %></i>
+    <%= (cancelled && i === idx) ? 'Cancelled' : s.label %>
+    <small><%= s.t ? h.fmtTime(s.t) : '' %></small>
+  </div>
+  <% }) %>
+</div>

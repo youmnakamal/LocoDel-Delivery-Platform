@@ -1,0 +1,50 @@
+<%- include('partials/head') %>
+<body class="role-<%= role %> is-public">
+<%
+  const copy = {
+    customer: ['Hungry, or need the pharmacy?', 'Sign in to order from shops in your zone.'],
+    partner: ['Your shop, on every phone in the zone.', 'Sign in to manage your business and products.'],
+    rider: ['Ready for the next ride?', 'Sign in to see your deliveries and earnings.'],
+    admin: ['Keep the city moving.', 'Sign in to the admin console.']
+  }[role];
+  const icons = { customer: 'shopping-bag', partner: 'store', rider: 'bike', admin: 'shield-check' };
+%>
+<div class="public">
+  <%- include('partials/public-left', { heading: copy[0], lede: copy[1] }) %>
+  <section class="public-right">
+    <div class="auth-card">
+      <nav class="role-switch" aria-label="Sign in as">
+        <% Object.keys(roles).forEach(function (r) { %><a href="/login/<%= r %>" class="<%= r === role ? 'on' : '' %>"><%- icon(icons[r]) %><%= roles[r].label %></a><% }) %>
+      </nav>
+      <h1><%= roles[role].label %> sign in</h1>
+      <p class="muted mt-s">Use the username and password of your <%= roles[role].label.toLowerCase() %> account.</p>
+      <form method="post" action="/login/<%= role %>" class="stack mt" data-validate>
+        <div class="field">
+          <label for="username" class="req">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" required value="<%= old.username || '' %>" autofocus>
+        </div>
+        <div class="field">
+          <label for="password" class="req">Password</label>
+          <div class="pw"><input id="password" name="password" type="password" autocomplete="current-password" required data-label="Password"><button type="button" aria-label="Show password"><%- icon('eye') %></button></div>
+        </div>
+        <button class="btn btn-go btn-lg btn-block mt-s" type="submit"><%- icon('log-in') %>Log in</button>
+      </form>
+      <% const demo = { customer: ['ahmed.salem', 'Pass@017', 'Ahmed Salem'], partner: ['tarek.fouad', 'Pass@004', 'Tarek Fouad, Koshary El Tahrir'], rider: ['ali.ibrahim', 'Pass@012', 'Ali Ibrahim, Maadi'], admin: ['mona.hassan', 'Pass@001', 'Mona Hassan, Super Admin'] }[role]; if (demo) { %>
+      <div class="demo-or"><span>or</span></div>
+      <form method="post" action="/login/<%= role %>" class="demo-form">
+        <input type="hidden" name="username" value="<%= demo[0] %>"><input type="hidden" name="password" value="<%= demo[1] %>">
+        <button class="demo-btn" type="submit"><span class="demo-av"><%- icon(icons[role]) %></span><span class="demo-txt"><b>Try it in one tap</b><small>Demo account: <%= demo[2] %></small></span><%- icon('arrow-right') %></button>
+      </form>
+      <% } %>
+      <p class="muted mt small">
+        <% if (roles[role].reg) { %>New here? <a href="/register/<%= role %>">Create a <%= roles[role].label.toLowerCase() %> account</a>. <% } else { %>Admin accounts are created by a Super Admin. <% } %>
+        <a href="/choose">Choose another account type</a>
+      </p>
+    </div>
+  </section>
+</div>
+<%- include('partials/toasts') %>
+<div class="ver-tag">LocoDel · version <%= VERSION %></div>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body>
+</html>

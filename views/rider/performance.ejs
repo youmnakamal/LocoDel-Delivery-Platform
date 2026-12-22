@@ -1,0 +1,34 @@
+<%- include('../partials/top', { charts: true }) %>
+<%
+  const r = rating || {};
+  const n = r.ratings_count || 0;
+  const dist = [['5 stars', r.five_star], ['4 stars', r.four_star], ['3 stars', r.three_star], ['2 stars', r.two_star], ['1 star', r.one_star]];
+  const faster = speed != null && zoneSpeed != null ? Number(zoneSpeed) - speed : null;
+  const done = history.filter(function (x) { return x.status === 'Delivered'; });
+%>
+<div class="page-head ph-hero"><div><h1>My performance</h1><p>How much did you earn in a period, how fast are you, and how do customers rate you?</p></div><%- include('../partials/head-art') %></div>
+<%- include('../partials/range', { error }) %>
+<div class="grid g2 mt">
+  <div class="stat good"><div class="k"><%- icon('wallet') %>Earned</div><div class="v"><%= h.money(earnings ? earnings.total_earnings : 0) %></div><div class="c">80% of <%= h.money(earnings ? earnings.total_delivery_fees : 0) %> in delivery fees, <%= h.plural(earnings ? earnings.completed_deliveries : 0, 'delivery', 'deliveries') %></div></div>
+  <div class="stat"><div class="k"><%- icon('timer') %>Average ride</div><div class="v"><%= speed != null ? h.num(speed, 0) : '—' %> <small>min</small></div><div class="c"><%= faster == null ? 'from pick-up to the door' : (faster >= 0 ? h.num(faster, 0) + ' min faster than the ' + rider.zone_name + ' average' : h.num(-faster, 0) + ' min slower than the ' + rider.zone_name + ' average') %></div></div>
+</div>
+<div class="grid g-side mt">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Delivery history</h2><p>Finished and cancelled deliveries assigned in the period.</p></div></div>
+    <% if (done.length) { %>
+    <div class="chart-box" style="height:220px"><canvas data-chart="<%= JSON.stringify({ type: 'line', data: { labels: done.slice().reverse().map(function (x) { return '#' + x.order_id; }), datasets: [{ label: 'Minutes', data: done.slice().reverse().map(function (x) { return x.tracking_time; }), borderColor: '#6FA0B8', backgroundColor: 'rgba(156,195,211,0.30)', fill: true, tension: .3, pointBackgroundColor: '#1F4D66' }].concat(zoneSpeed != null ? [{ label: rider.zone_name + ' average', data: done.map(function () { return Number(zoneSpeed); }), borderColor: '#6E6370', borderDash: [6, 6], pointRadius: 0 }] : []) }, options: { scales: { y: { beginAtZero: true, title: { display: true, text: 'Minutes from pick-up to door' } } } } }) %>" aria-label="Ride time per delivery"></canvas></div>
+    <% } %>
+    <% if (!history.length) { %><%- include('../partials/empty', { ic: 'route', heading: 'No finished deliveries in this period' }) %><% } else { %>
+    <div class="table-wrap mt"><table class="t">
+      <thead><tr><th>Order</th><th>Business</th><th>Assigned</th><th>Picked up</th><th>Delivered</th><th class="num">Ride</th><th>Status</th></tr></thead>
+      <tbody><% history.forEach(function (x) { %><tr><td class="strong">#<%= x.order_id %></td><td><%= x.business_name %></td><td class="small"><%= h.fmtDateTime(x.assigned_at) %></td><td class="small"><%= x.picked_up_at ? h.fmtTime(x.picked_up_at) : '—' %></td><td class="small"><%= x.delivered_at ? h.fmtTime(x.delivered_at) : '—' %></td><td class="num"><%= x.tracking_time != null ? x.tracking_time + ' min' : '—' %></td><td><span class="chip <%= h.statusClass(x.status) %>"><%= x.status %></span></td></tr><% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>How customers rate you</h2>
+    <p class="small muted mt-s">Ratings from customers after each delivery, all time.</p>
+    <div class="mt"><%- include('../partials/rating-summary', { avg: r.avg_rating, count: n, dist: dist }) %></div>
+  </section>
+</div>
+<%- include('../partials/bottom', { charts: true }) %>

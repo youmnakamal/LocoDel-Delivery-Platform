@@ -1,0 +1,26 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>My cards</h1><p>Saved cards for paying at checkout. For your safety only the last 4 digits are ever shown.</p></div><%- include('../partials/head-art') %></div>
+<div class="grid g-side">
+  <section>
+    <% if (!cards.length) { %><div class="panel"><%- include('../partials/empty', { ic: 'credit-card', heading: 'No card saved', text: 'Add one with the form, or pay with cash or your wallet.' }) %></div><% } %>
+    <div class="grid g2">
+    <% cards.forEach(function (c, i) { const expired = h.isoDate(c.expiration_date) < h.todayIso(); %>
+      <div style="border-radius:18px;padding:20px;color:#fff;min-height:170px;display:flex;flex-direction:column;justify-content:space-between;background:<%= expired ? 'linear-gradient(135deg,#8A7E86,#B3A7AE)' : (i % 2 ? 'linear-gradient(135deg,#3F1C3A,#54264D)' : 'linear-gradient(135deg,#54264D,#8A5A83)') %>">
+        <div class="row between"><%- icon('credit-card', 'lg') %><% if (expired) { %><span class="chip st-cancelled">Expired</span><% } %></div>
+        <div style="font-size:21px;font-weight:700;letter-spacing:.12em">•••• •••• •••• <%= c.last_four_digits %></div>
+        <div class="row between small" style="opacity:.92"><span><%= c.card_holder_name %></span><span>Valid to <%= h.isoDate(c.expiration_date).slice(5, 7) %>/<%= h.isoDate(c.expiration_date).slice(2, 4) %></span></div>
+      </div>
+    <% }) %>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Add a card</h2>
+    <form method="post" action="/customer/cards" class="stack mt" data-validate autocomplete="off">
+      <div class="field"><label for="card_no" class="req">Card number</label><input id="card_no" name="card_no" inputmode="numeric" data-digits="16" maxlength="19" required placeholder="1234 5678 9012 3456" autocomplete="off"><span class="hint">16 digits. We store it, but only show the last 4.</span></div>
+      <div class="field"><label for="card_holder_name" class="req">Name on card</label><input id="card_holder_name" name="card_holder_name" maxlength="100" required value="<%= old.card_holder_name || '' %>" autocomplete="off"></div>
+      <div class="field"><label for="expiry_month" class="req">Valid until (month)</label><input id="expiry_month" name="expiry_month" type="month" required data-future min="<%= h.todayIso().slice(0, 7) %>" value="<%= old.expiry_month || '' %>"></div>
+      <button class="btn btn-go btn-block" type="submit"><%- icon('lock') %>Save card</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

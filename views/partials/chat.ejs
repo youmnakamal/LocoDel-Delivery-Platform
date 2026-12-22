@@ -1,0 +1,22 @@
+<%/* One chat window, used by the customer (Help) and by admins (Support inbox).
+   seed = the conversation now; base = where to read and send messages; me = 'customer' or 'admin' */%>
+<section class="chat" data-chat="<%= base %>" data-me="<%= me %>" data-status="<%= seed.status %>">
+  <script type="application/json" data-chat-seed><%- JSON.stringify(seed).replace(/</g, '\\u003c') %></script>
+  <header class="chat-head">
+    <span class="chat-av"><%- icon(me === 'admin' ? 'user' : 'headset') %><i class="chat-on"></i></span>
+    <div class="chat-who">
+      <b><%= me === 'admin' ? whoName : 'LocoDel Care' %></b>
+      <small><%= me === 'admin' ? whoLine : 'Our assistant answers right away · a person from our team joins when needed' %></small>
+    </div>
+    <span class="chip <%= seed.status === 'resolved' ? 'st-active' : 'st-pending' %> chat-state"><span class="dot"></span><%= seed.status === 'resolved' ? 'Solved' : 'Open' %></span>
+  </header>
+  <div class="chat-body" data-chat-body aria-live="polite"></div>
+  <div class="chat-typing" data-chat-typing hidden><span class="ct-dots"><i></i><i></i><i></i></span> <em><%= me === 'admin' ? 'The assistant is answering' : 'LocoDel Care is typing' %></em></div>
+  <% if (quick && quick.length) { %>
+  <div class="chat-quick"><% quick.forEach(function (q) { %><button type="button" data-chat-quick="<%= q %>"><%= q %></button><% }) %></div>
+  <% } %>
+  <form class="chat-send" method="post" action="<%= base %>" data-chat-form data-no-check>
+    <textarea name="text" rows="1" maxlength="1000" placeholder="<%= me === 'admin' ? 'Write your answer…' : 'Write a message…' %>" required></textarea>
+    <button type="submit" class="chat-go" aria-label="Send"><%- icon('send') %></button>
+  </form>
+</section>

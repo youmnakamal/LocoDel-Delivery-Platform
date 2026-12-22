@@ -1,0 +1,41 @@
+<%- include('../partials/top', { charts: true }) %>
+<div class="page-head ph-hero"><div><h1>Zone comparison</h1><p>Which zone is strongest, and which needs help? Orders and commission are for the period you choose; delivery speed covers all finished deliveries.</p></div><%- include('../partials/head-art') %></div>
+<%- include('../partials/range', { from: range.from, to: range.to, first: range.first, last: range.last, error }) %>
+<% if (!error && ranked.length) { const best = ranked[0], worst = ranked[ranked.length - 1]; %>
+<div class="grid g2 mt">
+  <div class="panel" style="border:2px solid var(--green)">
+    <div class="row"><span class="chip st-active"><%- icon('trophy') %>Strongest zone</span><span class="muted small">score <%= best.score %> / 100</span></div>
+    <h2 class="mt-s" style="font-size:28px"><%= best.zone_name %></h2>
+    <p class="muted mt-s"><%= h.plural(best.orders, 'order') %>, <%= h.money(best.commission) %> commission, <%= h.plural(best.businesses, 'active business', 'active businesses') %><%= best.speed != null ? ', ' + h.num(best.speed, 0) + ' min average delivery' : '' %>.</p>
+  </div>
+  <div class="panel" style="border:2px solid var(--saffron)">
+    <div class="row"><span class="chip st-pending"><%- icon('life-buoy') %>Needs help</span><span class="muted small">score <%= worst.score %> / 100</span></div>
+    <h2 class="mt-s" style="font-size:28px"><%= worst.zone_name %></h2>
+    <p class="muted mt-s">
+      <% const why = []; if (!worst.businesses) why.push('no active business'); else if (worst.businesses < best.businesses) why.push('only ' + h.plural(worst.businesses, 'active business', 'active businesses'));
+         if (!worst.orders) why.push('no orders in this period'); else if (worst.orders < best.orders) why.push('fewer orders (' + worst.orders + ')');
+         if (worst.speed == null) why.push('no finished deliveries yet'); else if (best.speed != null && Number(worst.speed) > Number(best.speed)) why.push('slower deliveries (' + h.num(worst.speed, 0) + ' min)'); %>
+      <%= why.length ? 'Because of ' + why.join(', ') + '.' : 'Close to the others in every measure.' %> More partners and riders here would help most.
+    </p>
+  </div>
+</div>
+<% } %>
+<section class="panel mt">
+  <div class="panel-head"><div><h2>Side by side</h2><p>Score: each measure compared with the best zone (faster delivery is better), then averaged.</p></div></div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Zone</th><th class="num">Active businesses</th><th class="num">Orders</th><th class="num">Avg order</th><th class="num">Commission (10%)</th><th class="num">Avg delivery</th><th>Score</th></tr></thead>
+    <tbody><% ranked.forEach(function (r, i) { %>
+      <tr><td class="strong"><%= r.zone_name %></td><td class="num"><%= r.businesses %></td><td class="num"><%= r.orders %></td>
+        <td class="num"><%= r.avg_order != null ? h.money(r.avg_order) : '—' %></td><td class="num strong"><%= h.money(r.commission) %></td>
+        <td class="num"><%= r.speed != null ? h.num(r.speed, 1) + ' min' : '—' %><div class="small muted"><%= h.plural(r.deliveries, 'delivery', 'deliveries') %></div></td>
+        <td style="min-width:140px"><div class="row" style="flex-wrap:nowrap"><div class="bar <%= i === 0 ? 'go' : (i === ranked.length - 1 ? 'sun' : '') %>" style="flex:1"><span style="width:<%= r.score %>%"></span></div><b><%= r.score %></b></div></td></tr>
+    <% }) %></tbody>
+  </table></div>
+</section>
+<% if (!error) { %>
+<div class="grid g2 mt">
+  <section class="panel"><h2>Orders and commission</h2><div class="chart-box mt"><canvas data-chart="<%= JSON.stringify({ type: 'bar', data: { labels: rows.map(function (r) { return r.zone_name; }), datasets: [ { label: 'Orders', data: rows.map(function (r) { return r.orders; }), backgroundColor: '#12163F', borderRadius: 6, yAxisID: 'y' }, { label: 'Commission (EGP)', data: rows.map(function (r) { return r.commission; }), backgroundColor: '#F07A35', borderRadius: 6, yAxisID: 'y1' } ] }, options: { scales: { y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Orders' }, ticks: { precision: 0 } }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'EGP' } } } } }) %>" aria-label="Orders and commission per zone"></canvas></div></section>
+  <section class="panel"><h2>Average delivery time</h2><div class="chart-box mt"><canvas data-chart="<%= JSON.stringify({ type: 'bar', data: { labels: rows.map(function (r) { return r.zone_name; }), datasets: [ { label: 'Minutes', data: rows.map(function (r) { return r.speed == null ? 0 : Number(r.speed); }), backgroundColor: '#12163F', borderRadius: 6 } ] }, options: { indexAxis: 'y', scales: { x: { beginAtZero: true, title: { display: true, text: 'Minutes from pick-up to door' } } } } }) %>" aria-label="Average delivery time per zone"></canvas></div></section>
+</div>
+<% } %>
+<%- include('../partials/bottom', { charts: true }) %>

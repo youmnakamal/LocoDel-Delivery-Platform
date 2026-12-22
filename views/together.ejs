@@ -1,0 +1,41 @@
+<%- include('partials/head') %>
+<body class="tg-body">
+<% const first = g.name.split(' ')[0]; %>
+<header class="tg-head">
+  <a class="tg-brand" href="/"><%- include('partials/logo') %><b>LocoDel</b></a>
+  <h1>Order together with <%= first %> 🛵</h1>
+  <p><%= first %> is ordering from the shops near home. Pick what you want, and <%= first %> adds it to the order. No account needed.</p>
+  <% if (sent) { %><div class="tg-sent">✓ Sent to <%= first %>: <b><%= sent %></b>. Pick more if you like!</div><% } %>
+</header>
+<main class="tg-main">
+  <% if (!shops.length) { %><p class="tg-empty">No shop is open near <%= first %> right now.</p><% } %>
+  <nav class="tg-tabs"><% shops.forEach(function (s) { %><a href="#shop-<%= s.business_id %>"><%= s.business_name %></a><% }) %></nav>
+  <% shops.forEach(function (s) { %>
+  <section class="tg-shop" id="shop-<%= s.business_id %>">
+    <h2><%= s.business_name %> <small><%= s.subtype || s.business_type %></small></h2>
+    <div class="tg-grid">
+      <% s.products.forEach(function (p) { %>
+      <form class="tg-item" method="post" action="/together/<%= g.token %>/pick" data-no-check>
+        <span class="tg-pic fit-<%= p.photo.fit %>"><img src="<%= p.photo.src %>" alt="<%= p.photo.alt %>" loading="lazy"></span>
+        <div class="tg-info"><b><%= p.product_name %></b><span><%= Number(p.final_price).toFixed(2) %> EGP<% if (Number(p.discount_amount) > 0) { %> <s><%= Number(p.price).toFixed(2) %></s><% } %></span></div>
+        <input type="hidden" name="product_id" value="<%= p.product_id %>">
+        <input type="hidden" name="who" class="tg-who-copy">
+        <div class="tg-row"><select name="quantity" aria-label="How many"><% for (let n = 1; n <= 10; n++) { %><option><%= n %></option><% } %></select>
+          <button class="btn btn-go btn-sm" type="submit">Send to <%= first %></button></div>
+      </form>
+      <% }) %>
+    </div>
+  </section>
+  <% }) %>
+</main>
+<div class="tg-namebar"><label for="tg-who">Your name</label><input id="tg-who" maxlength="30" placeholder="So <%= first %> knows who picked it"></div>
+<script>
+(function () {
+  var who = document.getElementById('tg-who');
+  var m = document.cookie.match(/(?:^|; )ld_who=([^;]*)/); if (m) who.value = decodeURIComponent(m[1]);
+  document.querySelectorAll('.tg-item').forEach(function (f) {
+    f.addEventListener('submit', function (e) { if (!who.value.trim()) { e.preventDefault(); who.focus(); who.classList.add('need'); return; } f.querySelector('.tg-who-copy').value = who.value.trim(); });
+  });
+})();
+</script>
+</body></html>

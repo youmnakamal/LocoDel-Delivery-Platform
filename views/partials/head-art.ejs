@@ -1,0 +1,34 @@
+<%
+  // Three 3D objects that float beside the page title. Chosen by the page you are on.
+  const p = (typeof path !== 'undefined' ? path : '') || '';
+  const ART = [
+    [/^\/customer\/orders\/\d+/, ['takeout', 'motorcycle', 'stopwatch']],
+    [/^\/customer\/orders/, ['package', 'takeout', 'stopwatch']],
+    [/^\/customer\/cart/, ['cart', 'croissant', 'pill']],
+    [/^\/customer\/checkout/, ['card', 'moneybag', 'sparkles']],
+    [/^\/customer\/favorites/, ['star', 'donut', 'sushi']],
+    [/^\/customer\/addresses/, ['house', 'pin', 'worldmap']],
+    [/^\/customer\/cards/, ['card', 'gem', 'coin']],
+    [/^\/customer\/(browse|category|search)/, ['magnifier', 'burger', 'sushi']],
+    [/^\/customer/, ['pizza', 'pill', 'croissant']],
+    [/^\/partner\/products/, ['pan', 'baguette', 'pill']],
+    [/^\/partner\/business/, ['door', 'receipt', 'bellhop']],
+    [/^\/partner\/performance/, ['chartinc', 'trophy', 'star']],
+    [/^\/partner/, ['bellhop', 'cook', 'bread']],
+    [/^\/rider\/performance/, ['trophy', 'medal', 'moneybag']],
+    [/^\/rider/, ['motorway', 'package', 'stopwatch']],
+    [/^\/admin\/businesses/, ['city', 'magnifier', 'check']],
+    [/^\/admin\/customers/, ['shield', 'megaphone', 'check']],
+    [/^\/admin\/vouchers/, ['party', 'gem', 'moneywings']],
+    [/^\/admin\/zones/, ['worldmap', 'pin', 'compass']],
+    [/^\/admin\/admins/, ['crown', 'shield', 'star']],
+    [/^\/admin\/insights\/revenue/, ['moneybag', 'coin', 'chartinc']],
+    [/^\/admin\/insights\/riders/, ['trophy', 'medal', 'stopwatch']],
+    [/^\/admin\/insights\/market/, ['cart', 'fire', 'trophy']],
+    [/^\/admin\/insights/, ['chart', 'target', 'bulb']],
+    [/^\/admin/, ['trafficlight', 'satellite', 'globe']]
+  ];
+  const hit = ART.find(function (a) { return a[0].test(p); });
+  const art = hit ? hit[1] : ['sparkles', 'star', 'bolt'];
+%>
+<div class="ph-art" aria-hidden="true"><% art.forEach(function (a, i) { %><img class="pa<%= i + 1 %>" src="/public/img/scene/<%= a %>.png" alt="" draggable="false"><% }) %></div>

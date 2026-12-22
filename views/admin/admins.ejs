@@ -1,0 +1,49 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>Admins</h1><p>Create admin accounts and decide which zone each Zone Admin manages.</p></div><%- include('../partials/head-art') %></div>
+<div class="grid g-side">
+  <section class="panel">
+    <div class="panel-head"><div><h2>All admins</h2><p><%= h.plural(admins.length, 'admin') %>. Zone Admins manage businesses and customers of one zone.</p></div></div>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Zone</th><th class="acts"></th></tr></thead>
+      <tbody><% admins.forEach(function (a) { %>
+        <tr><td class="strong"><span class="row"><span class="avatar" style="width:30px;height:30px;font-size:12px"><%= h.initials(a.admin_name) %></span><%= a.admin_name %><% if (a.admin_id === admin.admin_id) { %> <span class="tag">(you)</span><% } %></span></td>
+          <td class="muted"><%= a.username %></td>
+          <td><span class="chip <%= a.role === 'Super Admin' ? 'st-picked-up' : '' %>"><%= a.role %></span></td>
+          <td><%= a.zone_name || 'All zones' %></td>
+          <td class="acts"><% if (a.role === 'Zone Admin') { %><button class="btn btn-line btn-sm" type="button" data-open="assign-dialog" data-fill="<%= JSON.stringify({ admin_id: a.admin_id, aname: a.admin_name }) %>"><%- icon('map') %>Move to zone</button><% } %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <h2>Create an admin</h2>
+    <p class="muted small mt-s">They sign in with the username and password you set here.</p>
+    <form method="post" action="/admin/admins" class="mt" data-validate>
+      <div class="field" style="margin-bottom:14px"><span class="label">Role</span>
+        <div class="seg" role="radiogroup">
+          <input type="radio" id="r-zone" name="role" value="Zone Admin" <%= old.role !== 'Super Admin' ? 'checked' : '' %>><label for="r-zone"><%- icon('map-pin') %>Zone Admin</label>
+          <input type="radio" id="r-super" name="role" value="Super Admin" <%= old.role === 'Super Admin' ? 'checked' : '' %>><label for="r-super"><%- icon('shield-check') %>Super Admin</label>
+        </div>
+      </div>
+      <div class="field" data-show-when="role=Zone Admin" style="margin-bottom:14px"><label for="zone_id" class="req">Zone they manage</label>
+        <select id="zone_id" name="zone_id" required><option value="">Choose a zone…</option>
+          <% zones.forEach(function (z) { %><option value="<%= z.zone_id %>" <%= String(old.zone_id) === String(z.zone_id) ? 'selected' : '' %>><%= z.zone_name %></option><% }) %>
+        </select></div>
+      <div class="form-grid"><%- include('../partials/person-fields') %></div>
+      <button class="btn btn-go btn-block mt" type="submit"><%- icon('user-plus') %>Create admin</button>
+    </form>
+  </section>
+</div>
+<dialog class="modal" id="assign-dialog" aria-labelledby="assign-title">
+  <form method="post" action="/admin/admins/assign" data-validate>
+    <input type="hidden" name="admin_id">
+    <div class="modal-body">
+      <div class="modal-ic"><%- icon('map', 'lg') %></div>
+      <h2 id="assign-title">Move <span data-text="aname"></span></h2>
+      <p>They will manage the businesses and customers of the zone you pick, instead of their current zone.</p>
+      <div class="field mt"><label for="assign-zone" class="req">New zone</label>
+        <select id="assign-zone" name="zone_id" required><option value="">Choose a zone…</option><% zones.forEach(function (z) { %><option value="<%= z.zone_id %>"><%= z.zone_name %></option><% }) %></select></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-line" type="button" data-close>Cancel</button><button class="btn btn-go" type="submit">Assign zone</button></div>
+  </form>
+</dialog>
+<%- include('../partials/bottom') %>

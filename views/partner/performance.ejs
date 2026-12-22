@@ -1,0 +1,57 @@
+<%- include('../partials/top', { charts: true }) %>
+<%
+  const revenue = sales.reduce(function (s, r) { return s + Number(r.revenue_per_product); }, 0);
+  const units = sales.reduce(function (s, r) { return s + r.units_sold; }, 0);
+  const fb = feedback || {};
+  const n = fb.number_of_feedbacks || 0;
+  const dist = [['5 stars', fb.five_star], ['4 stars', fb.four_star], ['3 stars', fb.three_star], ['2 stars', fb.two_star], ['1 star', fb.one_star]];
+%>
+<div class="page-head ph-hero"><div><h1>My performance</h1><p>Which products bring your revenue in a period, and what do customers think of you?</p></div><%- include('../partials/head-art') %></div>
+<%- include('../partials/range', { error }) %>
+<div class="grid g2 mt">
+  <div class="stat good"><div class="k"><%- icon('banknote') %>Revenue</div><div class="v"><%= h.money(revenue) %></div><div class="c"><%= h.fmtDate(from) %> to <%= h.fmtDate(to) %></div></div>
+  <div class="stat"><div class="k"><%- icon('package') %>Units sold</div><div class="v"><%= units %></div><div class="c">across <%= h.plural(sales.length, 'product') %></div></div>
+</div>
+<% if (sales.length) { const top = sales.slice(0, 3); const order = [1, 0, 2].filter(function (i) { return top[i]; }); %>
+<section class="panel podium-panel mt" data-podium>
+  <div class="panel-head"><div><h2>Best sellers</h2><p>Your top <%= top.length %> products by revenue in this period.</p></div></div>
+  <div class="podium2">
+    <% order.forEach(function (i) { const s = top[i]; %>
+    <div class="pd pd<%= i + 1 %>"><span class="pd-medal"><%= ['🥇', '🥈', '🥉'][i] %></span><b><%= s.product_name %></b><small><%= h.money(s.revenue_per_product) %> · <%= h.plural(s.units_sold, 'unit') %></small><div class="pd-step"><%= i + 1 %></div></div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<section class="panel mt">
+  <div class="panel-head"><div><h2>Rush hours</h2><p>When your orders come in (all time, <%= h.plural(heatTotal, 'order part') %>). Darker = busier, so prepare more then.</p></div></div>
+  <% const mx = Math.max.apply(null, heat.map(function (r) { return Math.max.apply(null, r); })) || 1; const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; %>
+  <div class="heat-wrap"><table class="heat">
+    <thead><tr><th></th><% for (let hr = 0; hr < 24; hr++) { %><th><%= hr % 3 === 0 ? (hr === 0 ? '12a' : hr < 12 ? hr + 'a' : hr === 12 ? '12p' : (hr - 12) + 'p') : '' %></th><% } %></tr></thead>
+    <tbody><% heat.forEach(function (row, d) { %><tr><th><%= days[d] %></th><% row.forEach(function (v, hr) { %><td style="--a:<%= v ? (0.18 + 0.82 * v / mx).toFixed(2) : 0 %>" title="<%= days[d] %> <%= hr %>:00 – <%= v %> order<%= v === 1 ? '' : 's' %>"><%= v || '' %></td><% }) %></tr><% }) %></tbody>
+  </table></div>
+  <% if (!heatTotal) { %><p class="muted small mt-s">No orders yet; the map fills in as orders arrive.</p><% } %>
+</section>
+<div class="grid g-side mt">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Revenue by product</h2><p>Orders that were not cancelled.</p></div></div>
+    <% if (!sales.length) { %><%- include('../partials/empty', { ic: 'chart-no-axes-column', heading: 'No sales in this period', text: 'Pick a wider period.' }) %><% } else { %>
+    <div class="chart-box" style="height:<%= Math.max(200, sales.length * 40) %>px"><canvas data-chart="<%= JSON.stringify({ type: 'bar', data: { labels: sales.map(function (s) { return s.product_name; }), datasets: [{ label: 'Revenue (EGP)', data: sales.map(function (s) { return Number(s.revenue_per_product); }), backgroundColor: '#E9A92E', borderRadius: 6 }] }, options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } } }) %>" aria-label="Revenue per product"></canvas></div>
+    <div class="table-wrap mt"><table class="t">
+      <thead><tr><th>Product</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Share</th></tr></thead>
+      <tbody><% sales.forEach(function (s) { %><tr><td class="strong"><%= s.product_name %></td><td class="num"><%= s.units_sold %></td><td class="num"><%= h.money(s.revenue_per_product) %></td><td class="num"><%= revenue ? h.num(Number(s.revenue_per_product) / revenue * 100, 0) : 0 %>%</td></tr><% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>Ratings and reviews</h2>
+    <p class="small muted mt-s">What customers think of you, all time.</p>
+    <div class="mt"><%- include('../partials/rating-summary', { avg: fb.avg_rating, count: n, dist: dist }) %></div>
+    <h3 class="mt-l rs-reviews-title" id="reviews">Reviews</h3>
+    <p class="small muted">Answer your customers. Your reply shows under their review on your shop page.</p>
+    <% if (!reviews.length) { %><p class="muted small mt-s">No written reviews yet.</p><% } %>
+    <div class="stack mt-s"><% reviews.forEach(function (r) { %>
+      <%- include('../partials/review', { r: r, shop: biz.business_name, canReply: true }) %>
+    <% }) %></div>
+  </section>
+</div>
+<%- include('../partials/bottom', { charts: true }) %>

@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<body class="wall-screen role-admin">
+<link rel="stylesheet" href="/public/vendor/leaflet/leaflet.css">
+<header class="ws-head">
+  <div class="ws-brand"><%- include('../partials/logo') %><div><b>LocoDel · Live wall</b><span><%= admin.role %><%= admin.zone_name ? ' · ' + admin.zone_name : ' · all zones' %> · refreshes every 10 seconds</span></div></div>
+  <div class="ws-clock" data-ws-clock>--:--</div>
+  <div class="ws-acts"><button class="btn btn-sm kit-btn" type="button" data-kit-full>⛶ Full screen</button><a class="btn btn-sm kit-btn" href="/admin">✕ Close</a></div>
+</header>
+<main class="ws-grid">
+  <section class="ws-kpis">
+    <div class="ws-k"><span>Sales today</span><b data-ws="revenue">0</b><small data-ws="commission"></small></div>
+    <div class="ws-k"><span>Orders today</span><b data-ws="orders">0</b><small data-ws="parts"></small></div>
+    <div class="ws-k"><span>Riders free</span><b data-ws="riders">0</b><small data-ws="biz"></small></div>
+    <div class="ws-k hot"><span>Open tickets</span><b data-ws="tickets">0</b><small data-ws="person"></small></div>
+  </section>
+  <section class="ws-map-box"><h2>Zones right now</h2><div class="ws-map" data-ws-map></div></section>
+  <section class="ws-feed"><h2>Happening now</h2><ul data-ws-feed></ul></section>
+  <section class="ws-tix"><h2>Support</h2><ul data-ws-tix></ul></section>
+</main>
+<script type="application/json" data-ws-seed><%- JSON.stringify(data).replace(/</g, '\\u003c') %></script>
+<script src="/public/vendor/leaflet/leaflet.js"></script>
+<script>
+document.querySelector('[data-kit-full]').addEventListener('click', function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
+</script>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body></html>

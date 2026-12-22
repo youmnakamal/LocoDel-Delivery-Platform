@@ -1,0 +1,24 @@
+<%
+  // Average rating shown with the reviews: number out of 5, five stars (partly filled), review count,
+  // and, when given, how many reviews gave each number of stars. Values come from the page as they are.
+  const rsAvg = (typeof avg !== 'undefined' && avg != null) ? Number(avg) : null;
+  const rsCount = typeof count !== 'undefined' && count ? Number(count) : 0;
+  const rsDist = typeof dist !== 'undefined' && dist ? dist : null;
+  const rsTier = rsAvg != null ? Math.max(1, Math.round(rsAvg)) : 0;
+%>
+<div class="rs rs-r<%= rsTier %>">
+  <div class="rs-score">
+    <b><%= rsAvg != null ? h.num(rsAvg, 1) : '—' %></b><span>/5</span>
+  </div>
+  <div class="rs-side">
+    <% if (rsAvg != null) { %><%- h.stars(rsAvg) %><% } else { %><span class="stars r0" aria-label="No rating yet"><% for (let i = 0; i < 5; i++) { %><span class="st" style="--f:0%;--i:<%= i %>">★</span><% } %></span><% } %>
+    <span class="rs-count"><%= rsCount ? h.plural(rsCount, 'review') : 'No reviews yet' %></span>
+  </div>
+  <% if (rsDist) { %>
+  <div class="rs-dist">
+    <% rsDist.forEach(function (d, i) { const c = Number(d[1]) || 0; %>
+    <div class="rs-row r<%= 5 - i %>"><span><%= 5 - i %> ★</span><i><em style="width:<%= rsCount ? c / rsCount * 100 : 0 %>%"></em></i><span><%= c %></span></div>
+    <% }) %>
+  </div>
+  <% } %>
+</div>

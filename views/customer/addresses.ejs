@@ -1,0 +1,45 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>My addresses</h1><p>Your active address decides which shops you see and where your cart is delivered. Shops deliver only inside their zone.</p></div><%- include('../partials/head-art') %></div>
+<div class="grid g-side">
+  <section class="stack">
+    <% if (!addresses.length) { %><div class="panel"><%- include('../partials/empty', { ic: 'map-pin', heading: 'No address yet', text: 'Add your first address with the form.' }) %></div><% } %>
+    <% addresses.forEach(function (a) { %>
+    <div class="panel addr-card<%= a.is_active ? ' is-active' : '' %>">
+      <div class="row between">
+        <div class="row"><span class="modal-ic addr-ic"><%- icon(a.is_active ? 'navigation' : 'map-pin') %></span>
+          <div><b style="font-size:16px"><%= a.description %></b><div class="small muted"><%= a.zone_name %></div></div></div>
+        <% if (a.is_active) { %><span class="chip addr-on"><span class="dot"></span>Active address</span><% } %>
+      </div>
+      <div class="row mt" style="justify-content:flex-end">
+        <% if (!a.is_active) { %><form method="post" action="/customer/addresses/<%= a.address_id %>/activate" class="inline"><button class="btn btn-ink btn-sm" type="submit"><%- icon('navigation') %>Deliver here</button></form><% } %>
+        <button class="btn btn-line btn-sm" type="button" data-open="addr-dialog" data-action="/customer/addresses/<%= a.address_id %>/update" data-fill="<%= JSON.stringify({ description: a.description, zone_id: a.zone_id }) %>"><%- icon('pencil') %>Edit</button>
+        <form method="post" action="/customer/addresses/<%= a.address_id %>/delete" class="inline" data-confirm="Delete “<%= a.description %>”?" data-confirm-text="The address is removed for good.<%= a.is_active ? ' Because it is your active address, your first remaining address becomes active.' : '' %> Addresses used by a cart or an order cannot be deleted." data-confirm-ok="Delete address" data-danger><button class="btn btn-danger btn-sm" type="submit"><%- icon('trash-2') %>Delete</button></form>
+      </div>
+    </div>
+    <% }) %>
+  </section>
+  <section class="panel">
+    <h2>Add an address</h2>
+    <p class="small muted mt-s">The new address becomes your active address.</p>
+    <form method="post" action="/customer/addresses" class="stack mt" data-validate>
+      <div class="field"><label for="description" class="req">Address</label><input id="description" name="description" maxlength="150" required placeholder="Street 9, Building 12, Apt 4" value="<%= old.description || '' %>"></div>
+      <div class="field"><label for="zone_id" class="req">Zone</label>
+        <select id="zone_id" name="zone_id" required><option value="">Choose your zone…</option><% zones.forEach(function (z) { %><option value="<%= z.zone_id %>" <%= String(old.zone_id) === String(z.zone_id) ? 'selected' : '' %>><%= z.zone_name %> (delivery <%= h.money(z.delivery_fee) %> per shop)</option><% }) %></select></div>
+      <button class="btn btn-go btn-block" type="submit"><%- icon('plus') %>Add address</button>
+    </form>
+  </section>
+</div>
+<dialog class="modal" id="addr-dialog" aria-labelledby="addr-title">
+  <form method="post" data-validate>
+    <div class="modal-body">
+      <h2 id="addr-title">Edit address</h2>
+      <p>Addresses with an order on its way cannot be changed until it arrives.</p>
+      <div class="stack mt">
+        <div class="field"><label for="e-description" class="req">Address</label><input id="e-description" name="description" maxlength="150" required></div>
+        <div class="field"><label for="e-zone" class="req">Zone</label><select id="e-zone" name="zone_id" required><option value="">Choose…</option><% zones.forEach(function (z) { %><option value="<%= z.zone_id %>"><%= z.zone_name %></option><% }) %></select></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-line" type="button" data-close>Cancel</button><button class="btn btn-go" type="submit"><%- icon('save') %>Save address</button></div>
+  </form>
+</dialog>
+<%- include('../partials/bottom') %>

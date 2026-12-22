@@ -1,0 +1,34 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1><%= (topics[t.topic] || topics.other).label %></h1><p>Ticket #LD-<%= t.id %> about order #<%= t.order_id %>. Keep this page open, answers appear by themselves.</p></div><a class="btn btn-line" href="/customer/help"><%- icon('arrow-left') %>All conversations</a></div>
+<div class="grid g-side">
+  <div class="stack">
+    <%- include('../partials/chat', { seed: seed, base: '/customer/help/' + t.id + '/messages', me: 'customer', quick: ['Any update?', 'Thank you!', 'Please call me', 'I want a refund'] }) %>
+    <% if (t.status !== 'resolved') { %>
+    <section class="panel help-solve"><span><b>Problem fixed?</b> <span class="muted small">Close the chat and rate our help.</span></span>
+      <form method="post" action="/customer/help/<%= t.id %>/solve" class="inline"><button class="btn btn-go" type="submit"><%- icon('circle-check-big') %>It's solved</button></form></section>
+    <% } %>
+    <% if (t.status === 'resolved') { %>
+    <section class="panel help-rate">
+      <% if (t.rating) { %><p><%- icon('circle-check-big') %> You rated our help <%- h.stars(t.rating) %>. Thank you!</p>
+      <% } else { %>
+      <form method="post" action="/customer/help/<%= t.id %>/rate" class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
+        <b>How did we do?</b>
+        <div class="rate-faces"><% [['1','😞'],['2','🙁'],['3','😐'],['4','🙂'],['5','🤩']].forEach(function (f) { %><button type="submit" name="stars" value="<%= f[0] %>" aria-label="<%= f[0] %> stars"><%= f[1] %></button><% }) %></div>
+      </form>
+      <% } %>
+    </section>
+    <% } %>
+  </div>
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Order #<%= t.order_id %></h2><p><%= order ? h.fmtDateTime(order.order_date) + ' · ' + order.zone_name : '' %></p></div><% if (order) { %><span class="chip <%= h.statusClass(order.status) %>"><span class="dot"></span><%= order.status %></span><% } %></div>
+      <% parts.forEach(function (p) { %>
+      <div class="row between small" style="padding:6px 0;border-bottom:1px solid var(--line-2)"><span><b><%= p.business_name %></b><br><span class="muted"><%= p.rider_name ? 'Rider: ' + p.rider_name : 'No rider yet' %></span></span><span class="chip <%= h.statusClass(p.status) %>"><span class="dot"></span><%= p.status %></span></div>
+      <% }) %>
+      <% if (order) { %><div class="row between mt"><b>Total paid</b><b><%= h.money(order.total_amount) %></b></div>
+      <a class="btn btn-line btn-block mt" href="/customer/orders/<%= order.order_id %>"><%- icon('package-check') %>Open the order</a><% } %>
+    </section>
+    <section class="panel small muted"><%- icon('lock') %> Only you and the LocoDel team can see this conversation.</section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

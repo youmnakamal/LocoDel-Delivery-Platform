@@ -1,0 +1,33 @@
+<%- include('../partials/top', { charts: true }) %>
+<div class="page-head ph-hero"><div><h1>Market</h1><p>What sells most on the platform, and which businesses do customers love or avoid?</p></div><%- include('../partials/head-art') %></div>
+<section class="panel">
+  <div class="panel-head"><div><h2>Top selling products</h2><p>Units sold in orders that were not cancelled.</p></div></div>
+  <% if (!top.length) { %><%- include('../partials/empty', { heading: 'Nothing sold yet' }) %><% } else { %>
+  <div class="grid g2">
+    <div class="chart-box" style="height:<%= Math.max(220, top.length * 34) %>px"><canvas data-chart="<%= JSON.stringify({ type: 'bar', data: { labels: top.map(function (p) { return p.product_name; }), datasets: [{ label: 'Units sold', data: top.map(function (p) { return p.units_sold; }), backgroundColor: top.map(function (p) { return p.business_type === 'Restaurant' ? '#12163F' : '#12163F'; }), borderRadius: 6 }] }, options: { indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } }) %>" aria-label="Units sold per product"></canvas></div>
+    <div class="table-wrap" style="margin:0"><table class="t">
+      <thead><tr><th>#</th><th>Product</th><th class="num">Units</th><th class="num">Revenue</th></tr></thead>
+      <tbody><% top.forEach(function (p, i) { %><tr><td class="muted"><%= i + 1 %></td><td><b><%= p.product_name %></b><div class="small muted"><%= p.business_name %>, <%= p.business_type.toLowerCase() %></div></td><td class="num strong"><%= p.units_sold %></td><td class="num"><%= h.money(p.total_revenue) %></td></tr><% }) %></tbody>
+    </table></div>
+  </div>
+  <p class="small muted mt-s"><span style="color:#12163F">■</span> Restaurant <span style="color:#12163F;margin-left:10px">■</span> Pharmacy</p>
+  <% } %>
+</section>
+<div class="grid g2 mt">
+  <section class="panel">
+    <div class="panel-head"><div><h2><%- icon('heart') %> Customers love</h2><p>Rated 4 stars or more.</p></div></div>
+    <% if (!loved.length) { %><%- include('../partials/empty', { heading: 'No business reaches 4 stars yet' }) %><% } %>
+    <div class="stack"><% loved.forEach(function (b) { %>
+      <div class="row between"><div><b><%= b.business_name %></b><div class="small muted"><%= b.business_type %> in <%= b.zone_name %></div></div><div style="text-align:right"><%- h.stars(b.avg_rating) %><div class="small muted"><%= h.num(b.avg_rating, 2) %> from <%= h.plural(b.ratings_count, 'review') %></div></div></div>
+    <% }) %></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2><%- icon('thumbs-down') %> Customers avoid</h2><p>Rated under 4 stars, lowest first, and businesses nobody has reviewed.</p></div></div>
+    <div class="stack"><% avoided.forEach(function (b) { %>
+      <div class="row between"><div><b><%= b.business_name %></b> <span class="chip <%= h.statusClass(b.status) %>"><%= b.status %></span><div class="small muted"><%= b.business_type %> in <%= b.zone_name %></div></div><div style="text-align:right"><%- h.stars(b.avg_rating) %><div class="small muted"><%= h.num(b.avg_rating, 2) %> from <%= h.plural(b.ratings_count, 'review') %></div></div></div>
+    <% }) %>
+    <% if (unrated.length) { %><div class="flat mt-s"><b class="small">No reviews yet</b><div class="small muted mt-s"><%= unrated.map(function (b) { return b.business_name + ' (' + (b.status || '').toLowerCase() + ')'; }).join(', ') %></div></div><% } %>
+    </div>
+  </section>
+</div>
+<%- include('../partials/bottom', { charts: true }) %>

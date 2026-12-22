@@ -1,0 +1,75 @@
+<%
+  const isHome = path === '/customer' || path === '/customer/';
+  const zoneName = me && me.active_zone ? me.active_zone : null;
+  const qv = typeof q !== 'undefined' && q ? q : '';
+%>
+<% if (isHome) {
+  const hr = h.naiveNow().getUTCHours();
+  const tod = hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 17 ? 'afternoon' : hr >= 17 && hr < 22 ? 'evening' : 'night';
+  const hello = { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Up late' }[tod];
+  const addrs = typeof addresses !== 'undefined' && addresses ? addresses : [];
+%>
+<div class="cband-body">
+  <div>
+    <h1><%= hello %>, <%= user.first %>.</h1>
+    <p class="sub"><% if (me.active_address) { %>What are we bringing to <b><%= me.active_address %></b> today?<% } else { %>Add an address so we can show you the shops that deliver to you.<% } %></p>
+    <details class="addr-drop" id="addr-drop">
+      <summary aria-label="Change delivery address">
+        <%- icon('map-pin') %>
+        <span class="addr-now"><small>Deliver to</small><b><%= me.active_address ? me.active_address + ', ' + me.active_zone : 'Choose an address' %></b></span>
+        <%- icon('chevron-down') %>
+      </summary>
+      <div class="addr-menu">
+        <% addrs.forEach(function (a) { %>
+          <% if (a.is_active) { %>
+            <div class="addr-item on" aria-current="true"><%- icon('navigation') %><span><b><%= a.description %></b><small><%= a.zone_name %> · active</small></span><%- icon('check') %></div>
+          <% } else { %>
+            <form method="post" action="/customer/addresses/<%= a.address_id %>/activate">
+              <button class="addr-item" type="submit"><%- icon('map-pin') %><span><b><%= a.description %></b><small><%= a.zone_name %></small></span></button>
+            </form>
+          <% } %>
+        <% }) %>
+        <a class="addr-item add" href="/customer/addresses"><%- icon('plus') %><span><b>Add a new address</b><small>Manage your addresses</small></span></a>
+      </div>
+    </details>
+    <script>
+      (function () {
+        var d = document.getElementById('addr-drop');
+        document.addEventListener('click', function (e) { if (d.open && !d.contains(e.target)) d.open = false; });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
+      })();
+    </script>
+    <% if (zoneName) { %>
+    <form method="get" action="/customer/search" class="csearch" role="search">
+      <%- icon('search') %>
+      <input type="search" name="q" placeholder="Search shops in <%= zoneName %> by name" aria-label="Search businesses by name" required value="<%= qv %>">
+      <button class="mic" type="button" data-voice aria-label="Search by voice" title="Search by voice" hidden><%- icon('mic') %></button>
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <% } %>
+  </div>
+  <div class="cside">
+  <div class="cfloat" aria-hidden="true">
+    <img class="cf1" src="/public/img/scene/pizza.png" alt="">
+    <img class="cf2" src="/public/img/scene/pill.png" alt="">
+    <img class="cf3" src="/public/img/scene/croissant.png" alt="">
+    <img class="cf4" src="/public/img/scene/herb.png" alt="">
+  </div>
+  <div class="wallet-card">
+    <span class="wallet-card-ic"><%- icon('wallet') %></span>
+    <div><small>Wallet balance</small><b><%= h.money(me.wallet_balance) %></b><span>Pay at checkout with one tap</span></div>
+  </div>
+  </div>
+</div>
+<% } else if (zoneName) { %>
+<div class="cband-body compact">
+  <form method="get" action="/customer/search" class="csearch" role="search">
+    <%- icon('search') %>
+    <input type="search" name="q" placeholder="Search shops in <%= zoneName %> by name" aria-label="Search businesses by name" required value="<%= qv %>">
+    <button class="mic" type="button" data-voice aria-label="Search by voice" title="Search by voice" hidden><%- icon('mic') %></button>
+    <button class="btn" type="submit">Search</button>
+  </form>
+</div>
+<% } else { %>
+<div class="cband-body compact"><p class="sub">Add an address to search the shops that deliver to you. <a href="/customer/addresses" style="color:#fff;font-weight:700">Add address</a></p></div>
+<% } %>

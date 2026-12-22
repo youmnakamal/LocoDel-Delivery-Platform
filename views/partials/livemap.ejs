@@ -1,0 +1,23 @@
+<%
+  // Live map of the order: the shop, your door and your rider on the real streets of Cairo.
+  // The page asks the database again every few seconds, so when the rider marks the order picked up or
+  // delivered, the map reacts right away.
+  const multi = liveMap.legs.length > 1;
+%>
+<link rel="stylesheet" href="/public/vendor/leaflet/leaflet.css">
+<section class="livemap-card">
+  <div class="lm-head">
+    <div>
+      <span class="live-dot">Live</span>
+      <h2>Where is my order?</h2>
+      <p data-lm-say>Finding your <%= multi ? 'riders' : 'rider' %>…</p>
+    </div>
+    <div class="lm-tools">
+      <button class="btn btn-sm lm-btn" type="button" data-lm-follow aria-pressed="false"><%- icon('navigation') %>Follow <%= multi ? 'riders' : 'rider' %></button>
+      <button class="btn btn-sm lm-btn" type="button" data-lm-fit><%- icon('locate-fixed') %>Show all</button>
+    </div>
+  </div>
+  <div class="livemap" data-livemap='<%- JSON.stringify(Object.assign({ orderId: order.order_id }, liveMap)).replace(/'/g, "&#39;") %>'></div>
+  <div class="lm-legend"><span><i class="lg-shop"></i>Shop</span><span><i class="lg-rider"></i>Rider</span><span><i class="lg-home"></i>Your door</span><span><i class="lg-done"></i>Route ridden</span><span class="lm-note">The rider moves by the times saved for this delivery (assigned, picked up) and the zone's real delivery speed.</span></div>
+</section>
+<script src="/public/vendor/leaflet/leaflet.js"></script>

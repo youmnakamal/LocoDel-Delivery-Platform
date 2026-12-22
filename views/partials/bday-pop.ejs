@@ -1,0 +1,14 @@
+<%/* Birthday card with the song, on every customer page.
+   data-md = the customer's birthday as MM-DD; data-today = it is the birthday right now (server date).
+   The page also waits for midnight: if the birthday starts while the customer is on the site, it sings without a refresh. */%>
+<% if (typeof bdayMD !== 'undefined' && bdayMD) { const first = ((typeof me !== 'undefined' && me && me.customer_name) || '').split(' ')[0]; %>
+<div class="bday-pop" data-bday-pop data-md="<%= bdayMD %>" data-today="<%= birthday ? 1 : 0 %>" data-home="<%= path === '/customer' || path === '/customer/' ? 1 : 0 %>" hidden role="dialog" aria-modal="true" aria-label="Happy birthday">
+  <div class="bday-card">
+    <img src="/public/img/scene/cupcake.png" alt="" aria-hidden="true">
+    <h2>Happy birthday,<br><%= first %>!</h2>
+    <p>From all of us at LocoDel. Treat yourself today.</p>
+    <p class="bday-tap" hidden>🔊 Tap anywhere to hear your song</p>
+    <div class="row" style="justify-content:center;gap:8px"><a class="btn btn-go" href="/customer/category?c=Desserts"><%- icon('gift') %>Find a treat</a><button class="btn btn-line" type="button" data-bday-sing><%- icon('music') %>Sing again</button><button class="btn btn-line" type="button" data-bday-close>Thank you!</button></div>
+  </div>
+</div>
+<% } %>

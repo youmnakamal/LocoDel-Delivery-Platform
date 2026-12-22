@@ -1,0 +1,11 @@
+<% if (flash && flash.length) { %>
+<div class="toasts" role="status" aria-live="polite">
+  <% flash.forEach(function (f) { %>
+  <div class="toast <%= f.type %>" data-act="<%= f.action || '' %>">
+    <%- icon(f.type === 'success' ? 'circle-check' : 'circle-alert', 'lg lead') %>
+    <div><% if (f.type === 'error') { %><em class="t-sorry">Sorry!</em><% } %><b><%= f.title %></b><% if (f.fix) { %><span><%= f.fix %></span><% } %></div>
+    <button type="button" aria-label="Dismiss"><%- icon('x') %></button>
+  </div>
+  <% }) %>
+</div>
+<% } %>

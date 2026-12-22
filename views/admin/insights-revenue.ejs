@@ -1,0 +1,42 @@
+<%- include('../partials/top', { charts: true }) %>
+<%
+  const tot = rows.reduce(function (a, r) { a.n += r.number_of_suborders; a.g += Number(r.gross_sales); a.f += Number(r.delivery_fees); a.c += Number(r.platform_commission); return a; }, { n: 0, g: 0, f: 0, c: 0 });
+  const d = new Date(date + 'T00:00:00Z');
+  const prev = new Date(d.getTime() - 86400000).toISOString().slice(0, 10), next = new Date(d.getTime() + 86400000).toISOString().slice(0, 10);
+%>
+<div class="page-head ph-hero"><div><h1>Revenue of a day</h1><p>Where did the money of this day come from, and how much did the platform earn? Cancelled parts are not counted.</p></div><%- include('../partials/head-art') %></div>
+<form class="filters panel" method="get" style="padding:16px 18px" data-validate>
+  <a class="btn btn-line" href="?date=<%= prev %>" aria-label="Previous day"><%- icon('chevron-left') %></a>
+  <div class="field"><label for="date" class="req">Day</label><input id="date" type="date" name="date" value="<%= date %>" required></div>
+  <a class="btn btn-line" href="?date=<%= next %>" aria-label="Next day"><%- icon('chevron-right') %></a>
+  <button class="btn btn-ink" type="submit">Show day</button>
+  <% if (range.last) { %><a class="btn btn-ghost" href="?date=<%= range.last %>">Last day with orders (<%= h.fmtDate(range.last) %>)</a><% } %>
+</form>
+<% if (!rows.length) { %>
+<section class="panel mt"><%- include('../partials/empty', { ic: 'calendar-x', heading: 'No sales on ' + h.fmtDate(date), text: 'Pick another day, or jump to the last day with orders.' }) %></section>
+<% } else { %>
+<div class="grid g4 mt">
+  <div class="stat" style="border:2px solid var(--green)"><div class="k"><%- icon('landmark') %>Platform earned</div><div class="v"><%= h.money(tot.c) %></div><div class="c">10% commission on sales</div></div>
+  <div class="stat"><div class="k"><%- icon('shopping-cart') %>Gross sales</div><div class="v"><%= h.money(tot.g) %></div><div class="c">paid for products</div></div>
+  <div class="stat"><div class="k"><%- icon('bike') %>Delivery fees</div><div class="v"><%= h.money(tot.f) %></div><div class="c">charged to customers</div></div>
+  <div class="stat"><div class="k"><%- icon('package') %>Order parts</div><div class="v"><%= tot.n %></div><div class="c">one per business per order</div></div>
+</div>
+<div class="grid g-side mt">
+  <section class="panel">
+    <h2>By zone and business type</h2>
+    <div class="table-wrap mt"><table class="t">
+      <thead><tr><th>Zone</th><th>Type</th><th class="num">Parts</th><th class="num">Gross sales</th><th class="num">Delivery fees</th><th class="num">Commission</th><th>Share of sales</th></tr></thead>
+      <tbody><% rows.forEach(function (r) { const share = tot.g ? Number(r.gross_sales) / tot.g * 100 : 0; %>
+        <tr><td class="strong"><%= r.zone_name %></td><td><%= r.business_type %></td><td class="num"><%= r.number_of_suborders %></td>
+          <td class="num"><%= h.money(r.gross_sales) %></td><td class="num"><%= h.money(r.delivery_fees) %></td><td class="num strong"><%= h.money(r.platform_commission) %></td>
+          <td style="min-width:130px"><div class="row" style="flex-wrap:nowrap"><div class="bar sun" style="flex:1"><span style="width:<%= share %>%"></span></div><span class="small"><%= h.num(share, 0) %>%</span></div></td></tr>
+      <% }) %></tbody>
+      <tfoot><tr><td class="strong" colspan="2">Total</td><td class="num strong"><%= tot.n %></td><td class="num strong"><%= h.money(tot.g) %></td><td class="num strong"><%= h.money(tot.f) %></td><td class="num strong"><%= h.money(tot.c) %></td><td></td></tr></tfoot>
+    </table></div>
+  </section>
+  <section class="panel"><h2>Where the sales came from</h2>
+    <div class="chart-box mt"><canvas data-chart="<%= JSON.stringify({ type: 'doughnut', data: { labels: rows.map(function (r) { return r.zone_name + ', ' + r.business_type; }), datasets: [{ data: rows.map(function (r) { return Number(r.gross_sales); }), backgroundColor: ['#12163F', '#F07A35', '#12163F', '#8A5A83', '#6E6370', '#5E7D3E', '#3F1C3A', '#7E9E5E'], borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '62%', plugins: { legend: { display: true, position: 'bottom' } } } }) %>" aria-label="Sales by zone and type"></canvas></div>
+  </section>
+</div>
+<% } %>
+<%- include('../partials/bottom', { charts: true }) %>

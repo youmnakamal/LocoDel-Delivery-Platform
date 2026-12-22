@@ -1,0 +1,40 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>Vouchers</h1><p>Give a customer a discount code. It shows up in their checkout until it is used or expires.</p></div><%- include('../partials/head-art') %></div>
+<div class="grid g-side">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Active vouchers</h2><p>Unused and not expired.</p></div>
+      <div class="searchbox"><%- icon('search') %><input type="search" placeholder="Search code or customer" data-filter="#v-table" aria-label="Search vouchers"></div></div>
+    <% if (!vouchers.length) { %><%- include('../partials/empty', { ic: 'ticket', heading: 'No active vouchers', text: 'Issue one with the form.' }) %><% } else { %>
+    <div class="table-wrap"><table class="t" id="v-table">
+      <thead><tr><th>Code</th><th>Customer</th><th class="num">Discount</th><th>Expires</th></tr></thead>
+      <tbody><% vouchers.forEach(function (v) { %>
+        <tr><td><span class="chip st-pending" style="font-family:inherit;letter-spacing:.02em"><%- icon('ticket-percent') %><%= v.promo_code %></span></td>
+          <td><%= v.customer ? v.customer.customer_name : 'Customer #' + v.customer_id %><div class="small muted"><%= v.customer ? v.customer.username : '' %></div></td>
+          <td class="num strong"><%= v.is_percentage ? h.num(v.amount, 0) + '%' : h.money(v.amount) %></td>
+          <td><%= h.fmtDate(v.expiry_date) %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <p id="none" class="empty" hidden>No voucher matches your search.</p>
+    <% } %>
+  </section>
+  <section class="panel">
+    <h2>Issue a voucher</h2>
+    <form method="post" action="/admin/vouchers" class="stack mt" data-validate>
+      <div class="field"><label for="customer_id" class="req">Customer</label>
+        <select id="customer_id" name="customer_id" required><option value="">Choose a customer…</option>
+          <% customers.forEach(function (c) { const bl = c.account_status === 'Blacklisted'; %><option value="<%= c.customer_id %>" <%= bl ? 'disabled' : '' %> <%= String(old.customer_id) === String(c.customer_id) ? 'selected' : '' %>><%= c.customer_name %> (<%= c.username %>)<%= bl ? ', blacklisted' : '' %></option><% }) %>
+        </select><span class="hint">Blacklisted customers cannot receive vouchers.</span></div>
+      <div class="field"><label for="promo_code" class="req">Promo code</label><input id="promo_code" name="promo_code" type="text" maxlength="30" required placeholder="SUMMER10" value="<%= old.promo_code || '' %>" style="text-transform:uppercase"></div>
+      <div class="field"><span class="label">Discount type</span>
+        <div class="seg" role="radiogroup">
+          <input type="radio" id="t-fixed" name="is_percentage" value="0" <%= old.is_percentage !== '1' ? 'checked' : '' %>><label for="t-fixed">Fixed amount (EGP)</label>
+          <input type="radio" id="t-pct" name="is_percentage" value="1" <%= old.is_percentage === '1' ? 'checked' : '' %>><label for="t-pct">Percentage</label>
+        </div></div>
+      <div class="field" data-show-when="is_percentage=0"><label for="amount-f" class="req">Amount in EGP</label><input id="amount-f" name="amount" type="number" step="0.01" min="0.01" required data-min-msg="The amount must be more than 0." value="<%= old.is_percentage !== '1' ? (old.amount || '') : '' %>"></div>
+      <div class="field" data-show-when="is_percentage=1"><label for="amount-p" class="req">Percentage off <span class="muted small">(1 to 50%)</span></label><input id="amount-p" name="amount" type="number" step="1" min="1" max="50" required data-max-msg="Sorry, you can’t issue a voucher of more than 50%. Enter 50 or less." value="<%= old.is_percentage === '1' ? (old.amount || '') : '' %>"></div>
+      <div class="field"><label for="expiry_date" class="req">Expires on</label><input id="expiry_date" name="expiry_date" type="date" min="<%= today %>" required data-future value="<%= old.expiry_date || '' %>"></div>
+      <button class="btn btn-go btn-block" type="submit"><%- icon('send') %>Issue voucher</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,24 @@
+<%
+  // Open orders as kitchen tickets, newest first. Used on the partner home and refreshed every 30 seconds.
+  const now = h.naiveNow();
+  const ago = function (d) { const m = Math.max(0, Math.round(h.minutesBetween(d, now))); return m < 1 ? 'just now' : h.duration(m) + ' ago'; };
+%>
+<% if (!tickets.length) { %>
+  <div class="tickets-empty"><%- icon('receipt-text', 'lg') %><b>No open orders right now</b><span>New orders print here by themselves. You don't need to refresh.</span></div>
+<% } else { %>
+  <div class="tickets">
+  <% tickets.forEach(function (t) {
+       const line = t.status === 'Placed' ? 'Waiting for a rider'
+         : t.status === 'Assigned' ? (t.rider_first_name || 'The rider') + ' is coming to pick it up'
+         : (t.rider_first_name || 'The rider') + ' picked it up ' + ago(t.picked_up_at);
+  %>
+    <article class="ticket-paper st-<%= t.status.replace(' ', '-').toLowerCase() %>" data-ticket="<%= t.suborder_id %>">
+      <header><b>Order #<%= t.order_id %></b><span><%= h.fmtTime(t.order_date) %>, <%= ago(t.order_date) %></span></header>
+      <ul>
+        <% t.items.forEach(function (i) { %><li><span class="q"><%= i.quantity %>×</span><span><%= i.product_name %><% if (i.notes) { %><em>Note: <%= i.notes %></em><% } %></span></li><% }) %>
+      </ul>
+      <footer><span class="tk-state"><i></i><%= line %></span><span><%= t.zone_name %>, <%= h.money(t.total_price) %></span></footer>
+    </article>
+  <% }) %>
+  </div>
+<% } %>

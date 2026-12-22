@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<body class="kitchen-body role-partner">
+<header class="kit-head">
+  <div class="kit-brand"><%- include('../partials/logo') %><div><b><%= biz.business_name %></b><span>Kitchen screen · new orders ring a bell</span></div></div>
+  <div class="kit-clock" data-kit-clock>--:--</div>
+  <div class="kit-acts"><button class="btn btn-sm kit-btn" type="button" data-kit-full>⛶ Full screen</button><a class="btn btn-sm kit-btn" href="/partner">✕ Close</a></div>
+</header>
+<main class="kit-main"><div data-tickets="/partner/tickets" data-every="15000"><%- include('tickets') %></div></main>
+<script>
+(function () {
+  var c = document.querySelector('[data-kit-clock]');
+  function tick() { var d = new Date(); c.textContent = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+  tick(); setInterval(tick, 10000);
+  document.querySelector('[data-kit-full]').addEventListener('click', function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); });
+})();
+</script>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body></html>

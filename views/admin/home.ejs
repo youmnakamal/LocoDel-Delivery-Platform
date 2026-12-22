@@ -1,0 +1,91 @@
+<%- include('../partials/top') %>
+<%
+  const issues = [];
+  if (mismatches.length) issues.push({ ic: 'scale', t: h.plural(mismatches.length, 'order') + (mismatches.length === 1 ? ' has' : ' have') + ' totals that do not match', d: 'Listed below. Check the order, its parts and its payment.' });
+  if (!health.available_riders) issues.push({ ic: 'bike', t: 'No rider is available', d: 'New orders cannot be placed until a rider goes online.' });
+  if (health.low_ratings_today) issues.push({ ic: 'star-off', t: h.plural(health.low_ratings_today, 'low rating') + ' today', d: 'Reviews of 1 or 2 stars were left today.' });
+  if (!health.active_businesses) issues.push({ ic: 'store', t: 'No business is active', d: 'Customers have nothing to order from.' });
+%>
+<div class="page-head ph-hero">
+  <div>
+    <h1>Good to see you, <%= user.first %>.</h1>
+    <p><%= admin.role %><%= admin.zone_name ? ' of ' + admin.zone_name : ' for all zones' %>. Here is how the platform is doing today, <%= h.fmtDate(h.naiveNow()) %>.</p>
+  </div><%- include('../partials/head-art') %>
+  <a class="btn btn-go" href="/admin/report" data-day-report><%- icon('download') %>Day report (PDF)</a>
+  <a class="btn btn-ink" href="/admin/wall" target="_blank"><%- icon('monitor') %>Live wall</a>
+  <% if (pendingCount) { %><a class="btn btn-ink" href="/admin/businesses"><%- icon('store') %>Review <%= h.plural(pendingCount, 'business', 'businesses') %></a><% } %>
+</div>
+
+<section class="ask panel" data-ask>
+  <div class="ask-head"><span class="ask-ic"><%- icon('sparkles') %></span><div><h2>Ask the data</h2><p>Type a question in plain words. The answer comes from the same reports as the Insights pages.</p></div></div>
+  <form class="ask-form" data-no-check><input name="q" placeholder="e.g. busiest zone · top riders · revenue today · pending businesses · complaints" autocomplete="off" aria-label="Your question"><button class="btn btn-go" type="submit"><%- icon('send') %>Ask</button></form>
+  <div class="ask-chips"><% ['Busiest zone', 'Top riders', 'Revenue today', 'Pending businesses', 'Complaints', 'How is today?'].forEach(function (c) { %><button type="button" data-ask-q="<%= c %>"><%= c %></button><% }) %></div>
+  <div class="ask-out" data-ask-out hidden><p class="ask-answer"></p><div class="ask-chart"></div><a class="ask-link" hidden>See the full page →</a></div>
+</section>
+<section class="verdict <%= mismatches.length ? 'bad' : '' %>" aria-live="polite">
+  <span class="big"><%- icon(issues.length ? 'siren' : 'heart-pulse', 'xl') %></span>
+  <div>
+    <h2><%= issues.length ? (issues.length === 1 ? 'One thing needs your attention' : issues.length + ' things need your attention') : 'The platform looks healthy today' %></h2>
+    <p><%= issues.length ? issues.map(function (i) { return i.t; }).join('. ') + '.' : 'Every order total matches its parts and payment, and riders are available.' %></p>
+  </div>
+</section>
+
+<section class="kpis" aria-label="Today at a glance">
+  <div class="kpi k1"><img src="/public/img/scene/city.png" alt=""><b data-count="<%= health.active_businesses || 0 %>"><%= h.num(health.active_businesses) %></b><span>Active businesses</span><small>taking orders now</small></div>
+  <div class="kpi k2 <%= health.available_riders ? '' : 'warn' %>"><img src="/public/img/scene/motorcycle.png" alt=""><b data-count="<%= health.available_riders || 0 %>"><%= h.num(health.available_riders) %></b><span>Riders online</span><small>available for new orders</small></div>
+  <div class="kpi k3"><img src="/public/img/scene/receipt.png" alt=""><b data-count="<%= health.orders_today || 0 %>"><%= h.num(health.orders_today) %></b><span>Orders today</span><small>avg delivery <%= health.avg_delivery_time_today != null ? h.num(health.avg_delivery_time_today, 0) + ' min' : 'not measured yet' %></small></div>
+  <div class="kpi k4 <%= health.low_ratings_today ? 'warn' : '' %>"><img src="/public/img/scene/star.png" alt=""><b data-count="<%= health.low_ratings_today || 0 %>"><%= h.num(health.low_ratings_today) %></b><span>Low ratings today</span><small>1 or 2 stars</small></div>
+</section>
+
+<section class="panel mt" id="mismatches">
+  <div class="panel-head">
+    <div><h2><%- icon(mismatches.length ? 'circle-alert' : 'circle-check') %> Order totals check</h2><p>Each order total should equal its parts plus delivery fees minus the voucher, and match its payment.</p></div>
+    <span class="chip <%= mismatches.length ? 'st-cancelled' : 'st-active' %>"><span class="dot"></span><%= mismatches.length ? h.plural(mismatches.length, 'mismatch', 'mismatches') : 'All totals match' %></span>
+  </div>
+  <% if (mismatches.length) { %>
+  <div class="notice warn"><%- icon('triangle-alert', 'lg') %><div><b>Do not miss these orders.</b>Their stored total, the sum of their parts or their payment disagree. Check them before the end of the day.</div></div>
+  <div class="table-wrap mt"><table class="t">
+    <thead><tr><th>Order</th><th class="num">Expected total</th><th class="num">Order total</th><th class="num">Payment</th><th class="num">Difference</th></tr></thead>
+    <tbody><% mismatches.forEach(function (m) { const diff = Number(m.order_total) - Number(m.expected_total); %>
+      <tr><td class="strong">#<%= m.order_id %></td><td class="num"><%= h.money(m.expected_total) %></td><td class="num"><%= h.money(m.order_total) %></td>
+      <td class="num"><%= m.payment_amount == null ? 'No payment' : h.money(m.payment_amount) %></td>
+      <td class="num" style="color:var(--red);font-weight:800"><%= (diff > 0 ? '+' : '') + h.money(diff) %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } else { %>
+  <div class="notice ok"><%- icon('shield-check', 'lg') %><div><b>Nothing to fix.</b>Every order total matches its parts, fees, voucher and payment.</div></div>
+  <% } %>
+</section>
+
+<section class="panel mt" aria-labelledby="pulse-h">
+  <div class="panel-head"><div><h2 id="pulse-h">City pulse</h2><p>What is moving in each zone right now. Refreshes by itself every 30 seconds.</p></div><span class="live-dot">Live</span></div>
+  <div data-tickets="/admin/pulse"><%- include('pulse') %></div>
+  <div class="row mt" style="justify-content:flex-end"><a class="btn btn-line btn-sm" href="/admin/insights/zones"><%- icon('chart-column') %>Compare zones over a period</a></div>
+</section>
+
+<div class="mt feed-row">
+  <section class="feed" aria-labelledby="feed-h" data-feed data-now="<%= h.naiveNow().getTime() %>">
+    <div class="feed-head"><h2 id="feed-h">Happening now</h2><span class="feed-live">Live</span></div>
+    <p class="feed-sub"><%= isSuper ? 'Every zone' : admin.zone_name %> · newest first · updates by itself</p>
+    <ol class="feed-list" data-feed-list><%- include('feed', { feed: feed }) %></ol>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Waiting for approval</h2><p>New businesses that cannot sell until reviewed.</p></div><a class="btn btn-line btn-sm" href="/admin/businesses">Open all</a></div>
+    <% if (!pending.length) { %><%- include('../partials/empty', { ic: 'circle-check', heading: 'No business is waiting', text: 'New registrations appear here.' }) %><% } else { %>
+    <div class="mini-queue"><% pending.forEach(function (b) { %>
+      <a class="mq" href="/admin/businesses"><img src="<%= photos.logo(b) %>" alt=""><span><b><%= b.business_name %></b><small><%= b.business_type %> in <%= b.zone_name %>, by <%= b.partner_name %></small></span><em>Review <%- icon('chevron-right') %></em></a>
+    <% }) %></div>
+    <% } %>
+  </section>
+</div>
+
+<section class="mt-l">
+  <h2 class="sec-title">Insights</h2>
+  <div class="doors">
+    <a class="door d1" href="/admin/insights/zones"><img src="/public/img/scene/worldmap.png" alt=""><b>Zone comparison</b><span>Which zone is strongest, and which needs help?</span></a>
+    <a class="door d2" href="/admin/insights/revenue"><img src="/public/img/scene/moneybag.png" alt=""><b>Revenue of a day</b><span>Where did the money come from, and what did we earn?</span></a>
+    <a class="door d3" href="/admin/insights/riders"><img src="/public/img/scene/trophy.png" alt=""><b>Riders</b><span>Who are the best riders, and who is falling behind?</span></a>
+    <a class="door d4" href="/admin/insights/market"><img src="/public/img/scene/cart.png" alt=""><b>Market</b><span>What sells most, and which shops do customers love?</span></a>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

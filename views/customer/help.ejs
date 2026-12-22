@@ -1,0 +1,56 @@
+<%- include('../partials/top') %>
+<div class="help-hero">
+  <div class="hh-txt">
+    <span class="hh-eye"><%- icon('headset') %> LocoDel Care</span>
+    <h1>How can we help?</h1>
+    <p>Tell us what went wrong with an order and chat with a real person from our team. Every message is saved, and you get the answer right here.</p>
+  </div>
+  <div class="hh-art" aria-hidden="true"><span class="hh-bub b1">Where is my order?</span><span class="hh-bub b2">On it! 🛵</span><span class="hh-bub b3">Thank you ❤</span></div>
+</div>
+
+<div class="grid g-side">
+  <section class="panel">
+    <div class="panel-head"><div><h2>Start a conversation</h2><p>Three taps: the order, what happened, and a few words.</p></div></div>
+    <% if (!orders.length) { %><%- include('../partials/empty', { ic: 'package', heading: 'No orders yet', text: 'Once you order, you can get help with it here.' }) %><% } else { %>
+    <form method="post" action="/customer/help" class="stack">
+      <div class="field"><span class="label req">1. Which order?</span>
+        <div class="hp-orders">
+          <% orders.forEach(function (o, i) { %>
+          <label class="hp-order"><input type="radio" name="order_id" value="<%= o.order_id %>" <%= (pick ? pick === o.order_id : i === 0) ? 'checked' : '' %> required>
+            <span><span><b>Order #<%= o.order_id %></b>, <%= h.fmtDate(o.order_date) %></span><small><%= h.money(o.total_amount) %> · <%= o.zone_name %></small></span>
+            <span class="chip <%= h.statusClass(o.status) %>"><span class="dot"></span><%= o.status %></span></label>
+          <% }) %>
+        </div>
+      </div>
+      <div class="field"><span class="label req">2. What happened?</span>
+        <div class="hp-topics">
+          <% Object.keys(topics).forEach(function (k) { %>
+          <label class="hp-topic"><input type="radio" name="topic" value="<%= k %>" required><span class="hp-ic"><%- icon(topics[k].ic) %></span><b><%= topics[k].label %></b></label>
+          <% }) %>
+        </div>
+      </div>
+      <div class="field"><label for="hp-text">3. Tell us more <span class="muted small">(optional)</span></label>
+        <textarea id="hp-text" name="text" maxlength="1000" placeholder="For example: the koshary arrived cold and the dessert was missing."></textarea></div>
+      <button class="btn btn-go btn-lg" type="submit"><%- icon('message-circle-heart') %>Start the chat</button>
+    </form>
+    <% } %>
+  </section>
+
+  <aside class="stack">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Your conversations</h2><p><%= tickets.length ? 'Tap one to continue.' : 'Nothing yet.' %></p></div></div>
+      <% if (!tickets.length) { %><p class="muted small">When you start a chat it shows up here, with every answer from our team.</p><% } %>
+      <div class="hp-list">
+        <% tickets.forEach(function (t) { const last = t.messages[t.messages.length - 1]; %>
+        <a class="hp-ticket" href="/customer/help/<%= t.id %>">
+          <span class="hp-ic sm"><%- icon((topics[t.topic] || topics.other).ic) %></span>
+          <span class="hp-tx"><b><%= (topics[t.topic] || topics.other).label %></b><small>#LD-<%= t.id %> · order #<%= t.order_id %> · <%= last ? last.text.slice(0, 60) : '' %></small></span>
+          <% if (t.unread_customer) { %><span class="badge"><%= t.unread_customer %></span><% } %>
+          <span class="chip <%= t.status === 'resolved' ? 'st-active' : 'st-pending' %>"><span class="dot"></span><%= t.status === 'resolved' ? 'Solved' : 'Open' %></span>
+        </a>
+        <% }) %>
+      </div>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,72 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>Checkout</h1><p>Check exactly what you will pay and why, then confirm. Delivery goes to <b><%= me.active_address %></b> in <%= me.active_zone %>.</p></div><%- include('../partials/head-art') %></div>
+<% if (problems.length) { %>
+<div class="notice warn" style="margin-bottom:18px"><%- icon('triangle-alert', 'lg') %><div style="flex:1"><b>Your order cannot go through yet.</b><%= problems.join(' ') %> Remove these items, or come back when the shop is open.</div><a class="btn btn-line" href="/customer/cart">Edit cart</a></div>
+<% } %>
+<form method="post" action="/customer/checkout" id="checkout-form" data-wallet="<%= Number(me.wallet_balance) %>" data-validate>
+<div class="grid g-side">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><div><h2>1. Voucher</h2><p>A voucher takes money off the products, not the delivery fees.</p></div></div>
+      <% if (!vouchers.length) { %><p class="muted small">You have no voucher to use right now.</p><input type="hidden" name="voucher_id" value=""><% } else { %>
+      <div class="field vt-select"><label for="voucher">Use a voucher</label>
+        <select id="voucher" name="voucher_id">
+          <option value="">No voucher</option>
+          <% vouchers.forEach(function (v) { %><option value="<%= v.voucher_id %>" <%= voucher && voucher.voucher_id === v.voucher_id ? 'selected' : '' %>><%= v.promo_code %>: <%= v.is_percentage ? h.num(v.amount, 0) + '% off' : h.money(v.amount) + ' off' %> (until <%= h.fmtDate(v.expiry_date) %>)</option><% }) %>
+        </select></div>
+      <div class="vtickets" role="group" aria-label="Your vouchers">
+        <% vouchers.forEach(function (v) { const on = voucher && voucher.voucher_id === v.voucher_id; %>
+        <button type="button" class="vticket <%= on ? 'used' : '' %>" data-voucher="<%= v.voucher_id %>" aria-pressed="<%= on ? 'true' : 'false' %>">
+          <span class="vt-main"><span class="vt-amt"><%= v.is_percentage ? h.num(v.amount, 0) + '%' : h.num(v.amount, 0) %><small><%= v.is_percentage ? 'off' : 'EGP off' %></small></span><span class="vt-code"><%= v.promo_code %></span><span class="vt-exp">Valid to <%= h.fmtDate(v.expiry_date) %></span></span>
+          <span class="vt-cut" aria-hidden="true"><svg class="vt-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></span>
+          <span class="vt-stub"><b class="vt-use">Use it</b><b class="vt-on">Applied ✓</b></span>
+        </button>
+        <% }) %>
+      </div>
+      <% } %>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h2>2. Payment</h2><p>Your wallet has <%= h.money(me.wallet_balance) %>.</p></div></div>
+      <div class="stack">
+        <label class="pay-opt"><input type="radio" name="payment_method" value="Cash" required checked><%- icon('banknote', 'lg') %><span class="grow"><b>Cash</b><div class="small muted">Pay the rider on arrival.</div></span></label>
+        <label class="pay-opt <%= cards.length ? '' : 'off' %>"><input type="radio" name="payment_method" value="Card" <%= cards.length ? '' : 'disabled' %>><%- icon('credit-card', 'lg') %><span class="grow"><b>Card</b><div class="small muted"><%= cards.length ? 'Choose one of your saved cards.' : 'No saved card. Add one in My cards.' %></div></span></label>
+        <div class="field" id="card-pick" hidden><label for="card_id" class="req">Choose a card</label>
+          <select id="card_id" class="vt-hide" data-req-msg="Please choose one of your cards, or pay with cash or your wallet." name="card_id" required><option value="">Choose a card…</option>
+            <% cards.forEach(function (c) { const expired = h.isoDate(c.expiration_date) < h.todayIso(); %><option value="<%= c.card_id %>" <%= expired ? 'disabled' : '' %>>•••• <%= c.last_four_digits %>, <%= c.card_holder_name %><%= expired ? ' (expired)' : '' %></option><% }) %>
+          </select>
+          <div class="ccards">
+            <% cards.forEach(function (c, ci) { const expired = h.isoDate(c.expiration_date) < h.todayIso(); %>
+            <button type="button" class="ccard cc<%= ci % 4 %> <%= expired ? 'expired' : '' %>" data-card="<%= c.card_id %>" <%= expired ? 'disabled' : '' %> aria-pressed="false" aria-label="Card ending in <%= c.last_four_digits %>">
+              <span class="cc-top"><span class="cc-chip"></span><span class="cc-tick">✓</span></span>
+              <span class="cc-no">•••• •••• •••• <%= c.last_four_digits %></span>
+              <span class="cc-bot"><span><%= c.card_holder_name %></span><span><%= expired ? 'Expired' : h.isoDate(c.expiration_date).slice(5, 7) + '/' + h.isoDate(c.expiration_date).slice(2, 4) %></span></span>
+            </button>
+            <% }) %>
+          </div></div>
+        <label class="pay-opt"><input type="radio" name="payment_method" value="Wallet"><%- icon('wallet', 'lg') %><span class="grow"><b>Wallet</b><div class="small muted">Balance <%= h.money(me.wallet_balance) %>. Refunds of cancelled orders land here.</div></span></label>
+        <div class="notice warn" id="wallet-warn" hidden><%- icon('circle-alert') %><div><b>Your wallet balance is not enough.</b>Choose Cash or Card, or remove items.</div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><div><h2>3. What you are ordering</h2><p>Each shop’s part is delivered by its own rider.</p></div><a class="btn btn-line btn-sm" href="/customer/cart"><%- icon('pencil') %>Edit cart</a></div>
+      <% groups.forEach(function (g) { %>
+        <h3 class="mt-s"><%= g.business_name %></h3>
+        <% g.items.forEach(function (i) { %><div class="row between small" style="padding:4px 0"><span><%= i.quantity %> × <%= i.product_name %><%= i.notes ? ' (' + i.notes + ')' : '' %></span><span><%= h.money(i.line_total) %></span></div><% }) %>
+      <% }) %>
+    </section>
+  </div>
+  <aside class="receipt" aria-label="How your total is built">
+    <h2>How your total is built</h2>
+    <% groups.forEach(function (g) { %>
+      <div class="line"><span><b><%= g.business_name %></b></span><span><%= h.money(g.subtotal + g.fee) %></span></div>
+      <div class="line sub"><span>Products</span><span><%= h.money(g.subtotal) %></span></div>
+      <div class="line sub"><span>Delivery to <%= me.active_zone %></span><span><%= h.money(g.fee) %></span></div>
+    <% }) %>
+    <div class="line minus" id="r-voucher-row" <%= voucher ? '' : 'hidden' %>><span>Voucher <b id="r-voucher-name"><%= voucher ? voucher.promo_code : '' %></b></span><span id="r-discount">− <%= h.money(discount) %></span></div>
+    <div class="line total"><span>You pay</span><span id="r-total" data-value="<%= total %>"><%= h.money(total) %></span></div>
+    <p class="why">Products <%= h.money(subtotal) %> + <%= h.plural(groups.length, 'delivery fee') %> of <%= h.money(fee) %> (one per shop, the fee of <%= me.active_zone %>)<span id="r-voucher-why"><%= voucher ? ' − ' + voucher.promo_code + ' ' + h.money(discount) : '' %></span>.</p>
+    <button class="btn btn-go btn-lg btn-block mt" type="submit"><%- icon('lock') %>Place order, <span id="r-total-btn"><%= h.money(total) %></span></button>
+  </aside>
+</div>
+</form>
+<%- include('../partials/bottom') %>

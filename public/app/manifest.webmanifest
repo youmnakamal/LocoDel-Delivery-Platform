@@ -1,0 +1,21 @@
+{
+  "name": "LocoDel — Your neighbourhood, one ride away",
+  "short_name": "LocoDel",
+  "description": "Local delivery marketplace: food and pharmacy from your zone. CSEN501 Team 56.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#12163F",
+  "theme_color": "#E2521A",
+  "icons": [
+    { "src": "/public/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/public/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/public/app/icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/public/app/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Customer", "url": "/login/customer", "icons": [{ "src": "/public/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rider", "url": "/login/rider", "icons": [{ "src": "/public/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Admin", "url": "/login/admin", "icons": [{ "src": "/public/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,61 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>Customers</h1><p>Blacklist customers who abuse the platform, and lift blacklists you set.</p></div><%- include('../partials/head-art') %></div>
+<%
+  const byId = {}; blacklisted.forEach(function (b) { byId[b.customer_id] = b; });
+  const activeN = customers.filter(function (c) { return c.account_status !== 'Blacklisted'; }).length;
+  const zones = Array.from(new Set(customers.map(function (c) { return c.active_zone; }).filter(Boolean))).sort();
+  const hue = function (s) { let x = 0; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) % 4; return x; };
+%>
+<section class="people-stats" aria-label="Customers at a glance">
+  <div class="ps ps-all"><img src="/public/img/scene/bags.png" alt=""><b data-count="<%= customers.length %>"><%= customers.length %></b><span>customers on LocoDel</span></div>
+  <div class="ps ps-ok"><img src="/public/img/scene/check.png" alt=""><b data-count="<%= activeN %>"><%= activeN %></b><span>can order right now</span></div>
+  <div class="ps ps-bad"><img src="/public/img/scene/shield.png" alt=""><b data-count="<%= blacklisted.length %>"><%= blacklisted.length %></b><span>blacklisted</span></div>
+</section>
+
+<section class="people">
+  <div class="people-bar">
+    <div class="pills" data-pills="#people" role="group" aria-label="Show">
+      <button type="button" class="pill on" data-pill="">Everyone</button>
+      <% zones.forEach(function (z) { %><button type="button" class="pill" data-pill="<%= z %>"><%- icon('map-pin') %><%= z %></button><% }) %>
+      <button type="button" class="pill pill-bad" data-pill="Blacklisted"><%- icon('user-x') %>Blacklisted</button>
+    </div>
+    <div class="searchbox"><%- icon('search') %><input type="search" placeholder="Search name, username or email" data-filter="#people" aria-label="Search customers"></div>
+  </div>
+  <p class="small muted people-note"><%= isSuper ? 'Only the admin who blacklisted a customer can lift it.' : 'You can blacklist customers with an address in ' + admin.zone_name + '. Only the admin who blacklisted a customer can lift it.' %></p>
+  <div class="people-grid" id="people">
+    <% customers.forEach(function (c, i) { const bl = byId[c.customer_id]; const isBl = c.account_status === 'Blacklisted'; const mine = bl && bl.admin_id === admin.admin_id; %>
+    <article class="person h<%= hue(c.customer_name) %> <%= isBl ? 'is-bl' : '' %>" data-card data-tags="<%= c.active_zone || '' %> <%= c.account_status %>" style="--i:<%= i %>">
+      <% if (isBl) { %><span class="bl-stamp">Blacklisted</span><% } %>
+      <span class="person-av"><%= h.initials(c.customer_name) %></span>
+      <h3><%= c.customer_name %></h3>
+      <p class="person-user">@<%= c.username %></p>
+      <p class="person-mail"><%= c.email %></p>
+      <div class="person-tags">
+        <span class="ztag"><%- icon('map-pin') %><%= c.active_zone || 'No address' %></span>
+        <span class="chip <%= h.statusClass(c.account_status) %>"><span class="dot"></span><%= c.account_status %></span>
+      </div>
+      <% if (isBl && bl) { %>
+        <p class="person-why"><b>Reason:</b> <%= bl.reason %><br><span>By <%= bl.blacklisted_by %><%= mine ? ' (you)' : '' %></span></p>
+        <% if (mine) { %>
+          <form method="post" action="/admin/customers/<%= c.customer_id %>/lift" data-confirm="Lift the blacklist of <%= c.customer_name %>?" data-confirm-text="They will be able to sign in and order again." data-confirm-ok="Lift blacklist"><button class="btn btn-go btn-sm btn-block" type="submit"><%- icon('lock-open') %>Lift blacklist</button></form>
+        <% } else { %><p class="small muted">Only <%= bl.blacklisted_by %> can lift it</p><% } %>
+      <% } else { %>
+        <button class="btn btn-sm person-act" type="button" data-open="bl-dialog" data-action="/admin/customers/<%= c.customer_id %>/blacklist" data-fill="<%= JSON.stringify({ cname: c.customer_name, reason: '' }) %>"><%- icon('user-x') %>Blacklist</button>
+      <% } %>
+    </article>
+    <% }) %>
+  </div>
+  <p id="none" class="empty" hidden>No customer matches your search.</p>
+</section>
+<dialog class="modal" id="bl-dialog" aria-labelledby="bl-title">
+  <form method="post" data-validate>
+    <div class="modal-body">
+      <div class="modal-ic danger"><%- icon('user-x', 'lg') %></div>
+      <h2 id="bl-title">Blacklist <span data-text="cname"></span>?</h2>
+      <p>They can no longer sign in or order. Their orders not yet picked up are cancelled and paid amounts go back to their wallet, and their unused vouchers are deleted. Only you can lift it later.</p>
+      <div class="field mt"><label for="bl-reason" class="req">Reason</label><textarea id="bl-reason" name="reason" maxlength="255" required placeholder="For example: repeated payment disputes"></textarea></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-line" type="button" data-close>Cancel</button><button class="btn btn-danger-solid" type="submit"><%- icon('user-x') %>Blacklist customer</button></div>
+  </form>
+</dialog>
+<%- include('../partials/bottom') %>

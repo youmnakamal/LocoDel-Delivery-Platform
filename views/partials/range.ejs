@@ -1,0 +1,7 @@
+<form class="filters panel" method="get" style="padding:16px 18px" data-validate>
+  <div class="field"><label for="from" class="req">From</label><input id="from" type="date" name="from" value="<%= from %>" required></div>
+  <div class="field"><label for="to" class="req">To</label><input id="to" type="date" name="to" value="<%= to %>" required></div>
+  <button class="btn btn-ink" type="submit"><%- icon('calendar-search') %>Show period</button>
+  <% if (typeof first !== 'undefined' && first) { %><span class="small muted" style="align-self:center">Orders exist from <%= h.fmtDate(first) %><%= typeof last !== 'undefined' && last ? ' to ' + h.fmtDate(last) : '' %>.</span><% } %>
+</form>
+<% if (typeof error !== 'undefined' && error) { %><div class="notice warn mt"><%- icon('circle-alert', 'lg') %><div><b>Check the dates.</b><%= error %></div></div><% } %>

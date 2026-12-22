@@ -1,0 +1,6 @@
+<% if (part.eta) { %>
+<div class="row small" style="gap:6px">
+  <%- icon(part.eta.late ? 'clock-alert' : 'clock') %>
+  <% if (part.eta.late) { %><b style="color:var(--red)">Running late:</b> expected by <%= -part.eta.minutesLeft >= 1440 ? h.fmtDateTime(part.eta.eta) : h.fmtTime(part.eta.eta) %> (<%= h.duration(-part.eta.minutesLeft) %> ago)<% } else { %><b>Arrives around <%= h.fmtTime(part.eta.eta) %></b> (in <%= h.duration(part.eta.minutesLeft) %>)<% } %>
+</div>
+<% } %>

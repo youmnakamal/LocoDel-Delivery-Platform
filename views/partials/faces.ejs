@@ -1,0 +1,23 @@
+<%
+  // Rating with five faces instead of stars. It still sends 1 to 5, exactly as the procedure expects.
+  const FACE = {
+    1: { word: 'Bad', mouth: '<path d="M18 44 Q30 33 42 44" stroke-width="3.5" fill="none" stroke-linecap="round"/>', eyes: '<path d="M15 21 l10 4 M45 21 l-10 4" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="28" r="3.2"/><circle cx="39" cy="28" r="3.2"/>' },
+    2: { word: 'Not great', mouth: '<path d="M19 43 Q30 37 41 43" stroke-width="3.5" fill="none" stroke-linecap="round"/>', eyes: '<circle cx="21" cy="26" r="3.4"/><circle cx="39" cy="26" r="3.4"/>' },
+    3: { word: 'Okay', mouth: '<path d="M19 40 H41" stroke-width="3.5" stroke-linecap="round"/>', eyes: '<circle cx="21" cy="26" r="3.4"/><circle cx="39" cy="26" r="3.4"/>' },
+    4: { word: 'Good', mouth: '<path d="M18 37 Q30 48 42 37" stroke-width="3.5" fill="none" stroke-linecap="round"/>', eyes: '<circle cx="21" cy="26" r="3.4"/><circle cx="39" cy="26" r="3.4"/>' },
+    5: { word: 'Loved it', mouth: '<path d="M16 35 Q30 53 44 35 Z"/>', eyes: '<path d="M14 26 q6 -8 12 0 M34 26 q6 -8 12 0" stroke-width="3.4" fill="none" stroke-linecap="round"/>' }
+  };
+%>
+<% if (typeof chosen !== 'undefined' && chosen) { const f = FACE[chosen] || FACE[5]; %>
+<span class="face-done f<%= chosen %>" title="<%= chosen %> of 5: <%= f.word %>"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="fc" cx="30" cy="30" r="27"/><g class="fi"><%- f.eyes %><%- f.mouth %></g></svg><b><%= f.word %></b></span>
+<% } else { %>
+<div class="faces" role="radiogroup" aria-label="<%= label %>" data-faces>
+  <% [1, 2, 3, 4, 5].forEach(function (n) { const f = FACE[n]; %>
+  <input type="radio" id="<%= prefix %>-<%= n %>" name="<%= name %>" value="<%= n %>" <%= n === 1 ? 'required' : '' %> data-label="<%= label %>">
+  <label for="<%= prefix %>-<%= n %>" class="face f<%= n %>" title="<%= n %> star<%= n > 1 ? 's' : '' %>: <%= f.word %>">
+    <svg viewBox="0 0 60 60" aria-hidden="true"><circle class="fc" cx="30" cy="30" r="27"/><g class="fi"><%- f.eyes %><%- f.mouth %></g></svg>
+    <span><%= f.word %></span>
+  </label>
+  <% }) %>
+</div>
+<% } %>

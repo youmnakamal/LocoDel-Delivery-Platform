@@ -1,0 +1,29 @@
+<%- include('partials/head') %>
+<body class="is-error">
+<%
+  // A wrong address gets the lost rider; any other problem gets a calm version of the same scene.
+  const lost = typeof notFound !== 'undefined' && notFound;
+%>
+<main class="err-page <%= lost ? 'err-404' : 'err-500' %>">
+  <div class="err-stars" aria-hidden="true"></div>
+  <div class="err-inner">
+    <p class="err-code"><%= lost ? '404' : 'Oops' %></p>
+    <div class="err-scene" aria-hidden="true">
+      <svg class="err-road" viewBox="0 0 600 120"><path d="M0 90 C120 60 220 110 330 80 S520 40 600 70" fill="none" stroke="rgba(253,216,122,.35)" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/></svg>
+      <img class="err-rider" src="/public/img/scene/motorcycle.png" alt="">
+      <img class="err-map" src="/public/img/scene/worldmap.png" alt="">
+      <span class="err-q">?</span>
+    </div>
+    <h1><%= heading %></h1>
+    <p class="err-detail"><%= detail %></p>
+    <div class="err-acts">
+      <a class="btn err-home" href="/"><%- icon('house') %>Take me home</a>
+      <button class="btn err-back" type="button" onclick="history.back()"><%- icon('arrow-left') %>Go back</button>
+    </div>
+  </div>
+</main>
+<script>
+  // a little "uh-oh" when the lost rider appears (if sound is allowed)
+  try { if (localStorage.getItem('locodel-sound') !== 'off') { var C = window.AudioContext || window.webkitAudioContext; if (C) { var c = new C(); [[440, 0], [330, .16]].forEach(function (n) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + .4 + n[1]; o.frequency.value = n[0]; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.15, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .4); }); } } } catch (e) {}
+</script>
+</body></html>

@@ -1,0 +1,77 @@
+<%- include('../partials/top') %>
+<%
+  const subtotal = groups.reduce(function (s, g) { return s + g.subtotal; }, 0);
+  const count = items.reduce(function (s, i) { return s + i.quantity; }, 0);
+%>
+<div class="page-head ph-hero">
+  <div><h1>My cart</h1><p><% if (me.active_address) { %>For delivery to <b><%= me.active_address %></b> in <%= me.active_zone %>. Your cart belongs to this address; switching address shows that address’s cart.<% } else { %>Add an address first, then start your cart.<% } %></p></div><%- include('../partials/head-art') %>
+</div>
+<% if (!items.length) { %>
+<section class="panel">
+  <%- include('../partials/empty', { ic: 'shopping-bag', art: 'pizza-slice', heading: 'Your cart is hungry', text: !me.active_address ? 'Add an address so we know where to deliver.' : 'Feed it something good. Pick a shop in ' + me.active_zone + ' and add products. Your cart is made for ' + me.active_address + ' as soon as you add the first one.' }) %>
+  <div class="row" style="justify-content:center">
+    <% if (me.active_address) { %>
+      <a class="btn btn-go" href="/customer"><%- icon('store') %>Browse shops</a>
+    <% } else { %><a class="btn btn-go" href="/customer/addresses"><%- icon('plus') %>Add address</a><% } %>
+  </div>
+</section>
+<% } else { %>
+<div class="grid g-side">
+  <div class="stack">
+  <% groups.forEach(function (g) { %>
+    <section class="panel">
+      <div class="panel-head">
+        <div class="row"><% const lg = photos.logo(g); %><% if (lg) { %><span class="biz-logo sm"><img src="<%= lg %>" alt="<%= g.business_name %> logo"></span><% } else { %><span class="biz-cover cv-<%= g.business_id % 6 %>" style="width:44px;height:44px;border-radius:12px;padding:0;justify-content:center;align-items:center"><b><%= h.initials(g.business_name) %></b></span><% } %>
+          <div><h2><a href="/customer/business/<%= g.business_id %>" style="text-decoration:none"><%= g.business_name %></a></h2><p class="small"><%= h.hours(g.opening_hour, g.closing_hour) %></p></div></div>
+        <span class="chip <%= g.status !== 'Active' ? 'st-suspended' : (g.is_open_now ? 'st-open' : 'st-closed') %>"><span class="dot"></span><%= g.status !== 'Active' ? 'Not taking orders' : (g.is_open_now ? 'Open now' : 'Closed now') %></span>
+      </div>
+      <% g.items.forEach(function (i) { %>
+      <% const ph = photos.product(i); %>
+      <div class="prod has-thumb" style="<%= i.is_available ? '' : 'opacity:.6' %>">
+        <span class="pthumb fit-<%= ph.fit %>"><%- icon('package') %><img src="<%= ph.src %>" alt="<%= ph.alt %>" loading="lazy" onerror="this.remove()"></span>
+        <div><h3><%= i.product_name %></h3>
+          <% if (i.notes) { %><p class="small muted"><%- icon('message-square') %> <%= i.notes %></p><% } %>
+          <% if (!i.is_available) { %><p class="small" style="color:var(--red);font-weight:700">No longer available. Remove it to check out.</p><% } %>
+          <p class="small muted mt-s"><%= h.money(i.unit_price) %> each</p></div>
+        <div style="text-align:right">
+          <div class="row" style="justify-content:flex-end;gap:6px">
+            <form method="post" action="/customer/cart/decrease" class="inline"><input type="hidden" name="product_id" value="<%= i.product_id %>"><button class="btn btn-line btn-sm" type="submit" aria-label="One less <%= i.product_name %>"><%- icon(i.quantity > 1 ? 'minus' : 'trash-2') %></button></form>
+            <form method="post" action="/customer/cart/set" class="inline cart-qty field" data-qty-set><input type="hidden" name="product_id" value="<%= i.product_id %>"><input type="number" name="quantity" value="<%= i.quantity %>" min="1" max="10" step="1" inputmode="numeric" required aria-label="Quantity of <%= i.product_name %>" data-label="Quantity" data-max-msg="Sorry, you can’t order more than 10 of one product." data-min-msg="The quantity must be at least 1. To take it out, press Remove." title="Type a number from 1 to 10, then press Enter"></form>
+            <form method="post" action="/customer/cart/add" class="inline"><input type="hidden" name="product_id" value="<%= i.product_id %>"><input type="hidden" name="quantity" value="1"><input type="hidden" name="name" value="<%= i.product_name %>"><button class="btn btn-line btn-sm" type="submit" aria-label="One more <%= i.product_name %>" <%= i.quantity >= 10 || !i.is_available ? 'disabled' : '' %>><%- icon('plus') %></button></form>
+          </div>
+          <div class="price mt-s"><%= h.money(i.line_total) %></div>
+          <form method="post" action="/customer/cart/remove" class="inline"><input type="hidden" name="product_id" value="<%= i.product_id %>"><button class="btn btn-ghost btn-sm" type="submit" style="color:var(--red)">Remove</button></form>
+        </div>
+      </div>
+      <% }) %>
+      <div class="row between small" style="border-top:1px solid var(--line-2);padding-top:12px"><span class="muted">Products from <%= g.business_name %></span><b><%= h.money(g.subtotal) %></b></div>
+    </section>
+  <% }) %>
+  </div>
+  <aside class="receipt">
+    <h2>Summary</h2>
+    <div class="line mt"><span><%= h.plural(count, 'item') %></span><span><%= h.money(subtotal) %></span></div>
+    <div class="line"><span>Delivery</span><span class="muted">calculated at checkout</span></div>
+    <p class="why"><%= h.plural(groups.length, 'shop') %> in this cart, so <%= h.plural(groups.length, 'delivery fee') %> (one rider per shop).</p>
+    <a class="btn btn-go btn-lg btn-block mt" href="/customer/checkout"><%- icon('circle-arrow-right') %>Go to checkout</a>
+    <a class="btn btn-ghost btn-block mt-s" href="/customer">Keep shopping</a>
+  </aside>
+</div>
+<% } %>
+<section class="panel together mt" data-together data-poll="/customer/together/picks.json">
+  <div class="tg-pan-head">
+    <span class="tg-pan-ic"><%- icon('users') %></span>
+    <div><h2>Order together</h2><p>Send this link to friends on the same Wi-Fi. They pick dishes from shops near you on their phones, and their picks appear here live. You decide what goes in the cart.</p></div>
+  </div>
+  <div class="tg-link"><input readonly value="<%= shareUrl %>" aria-label="Share link" onclick="this.select()"><button class="btn btn-line btn-sm" type="button" data-copy="<%= shareUrl %>"><%- icon('copy') %>Copy</button><a class="btn btn-sm tg-wa" href="https://wa.me/?text=<%= encodeURIComponent('Pick what you want from LocoDel and I will order it: ' + shareUrl) %>" target="_blank" rel="noopener"><%- icon('message-circle') %>WhatsApp</a><a class="btn btn-ghost btn-sm" href="<%= shareUrl %>" target="_blank" rel="noopener"><%- icon('eye') %>See what friends see</a></div>
+  <h3 class="mt">Friends' picks <span class="badge tg-count" data-tg-count><%= group.picks.length %></span></h3>
+  <div class="tg-picks" data-tg-picks>
+    <% if (!group.picks.length) { %><p class="muted small" data-tg-empty>No picks yet. When a friend sends something, it pops in here.</p><% } %>
+    <% group.picks.forEach(function (k) { %>
+    <div class="tg-pick" data-id="<%= k.id %>"><span class="tg-av"><%= (k.who || '?').slice(0, 1).toUpperCase() %></span><div><b><%= k.quantity %> × <%= k.product_name %></b><small><%= k.who %> · <%= k.business_name %> · <%= (k.price * k.quantity).toFixed(2) %> EGP</small></div>
+      <form method="post" action="/customer/together/picks/<%= k.id %>/add" class="inline"><button class="btn btn-go btn-sm" type="submit"><%- icon('plus') %>Add to cart</button></form>
+      <form method="post" action="/customer/together/picks/<%= k.id %>/remove" class="inline"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Remove">✕</button></form></div>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/bottom') %>

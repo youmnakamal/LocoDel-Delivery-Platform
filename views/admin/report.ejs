@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocoDel day report, <%= h.fmtDate(date) %></title>
+<link rel="stylesheet" href="/public/css/app.css?v=<%= ASSET %>">
+<style>
+  body.rep { background: #EDE7DC; margin: 0; }
+  .rep-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 22px; background: #12163F; color: #fff; }
+  .rep-bar form { display: flex; gap: 8px; align-items: center; }
+  .rep-bar input[type=date] { border-radius: 10px; border: 0; padding: 8px 10px; font: inherit; }
+  .rep-bar a { color: #F3C33C; font-weight: 700; text-decoration: none; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 22px auto; background: #fff; padding: 14mm 15mm; box-sizing: border-box; box-shadow: 0 20px 40px -24px rgba(18,22,63,.5); color: #12163F; font-size: 10.5pt; }
+  .r-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #F3C33C; padding-bottom: 10px; }
+  .r-head h1 { font-family: var(--serif); font-size: 30pt; margin: 0; line-height: 1; }
+  .r-head .who { display: block; text-align: right; font-size: 9.5pt; color: #5a6a85; }
+  @media screen and (max-width: 600px) { .r-head { flex-wrap: wrap; gap: 8px; } .r-head .who { text-align: left; width: 100%; } .sheet table { display: block; overflow-x: auto; } }
+  .r-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  .r-kpi { border: 1.5px solid #dfe5ef; border-radius: 12px; padding: 10px 12px; }
+  .r-kpi b { display: block; font-size: 19pt; line-height: 1.1; }
+  .r-kpi span { font-size: 9pt; color: #5a6a85; }
+  .r-kpi.hi { background: #12163F; color: #fff; border-color: #12163F; } .r-kpi.hi span { color: #c9d1ea; }
+  @media screen and (max-width: 820px) { .r-kpis { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } .two > *, .r-kpis > * { min-width: 0; } .sheet { width: auto; min-height: 0; margin: 10px; padding: 18px 14px; } .sheet table { display: block; overflow-x: auto; } }
+  .sheet h2 { font-size: 13pt; margin: 16px 0 6px; }
+  .sheet table { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
+  .sheet th, .sheet td { padding: 5px 8px; border-bottom: 1px solid #e6eaf2; text-align: left; }
+  .sheet th { background: #F4F6FB; font-size: 9pt; color: #44506b; }
+  .sheet td.n, .sheet th.n { text-align: right; }
+  .rbars { display: grid; gap: 6px; }
+  .rbar { display: grid; grid-template-columns: 110px 1fr 90px; align-items: center; gap: 8px; font-size: 9.5pt; }
+  .rbar i { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #E8792B, #F3C33C); }
+  .rbar .t { background: #F1F3F8; border-radius: 7px; }
+  .note { border: 1.5px solid #dfe5ef; border-radius: 12px; padding: 8px 12px; margin-top: 10px; font-size: 9.6pt; }
+  .note.ok { border-color: #2F8F5B; background: #EEF8F1; } .note.bad { border-color: #C2412D; background: #FFF3E6; }
+  .r-foot { margin-top: 14px; font-size: 8.6pt; color: #7a849c; border-top: 1px solid #e6eaf2; padding-top: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    body.rep { background: #fff; }
+    .rep-bar { display: none; }
+    .sheet { margin: 0; box-shadow: none; }
+  }
+</style>
+<script src="/public/js/demo.js?v=<%= ASSET %>" defer></script>
+</head>
+<body class="rep role-admin">
+<div class="rep-bar">
+  <a href="/admin">← Back to dashboard</a>
+  <form method="get" action="/admin/report">
+    <label for="d">Day</label>
+    <input id="d" type="date" name="date" value="<%= date %>" <%= range.first ? 'min=' + range.first : '' %>>
+    <button class="btn btn-line btn-sm" type="submit" style="background:#fff">Show</button>
+  </form>
+  <button class="btn btn-go" type="button" onclick="window.print()" style="background:#F3C33C;color:#12163F"><%- icon('download') %>Download PDF</button>
+</div>
+
+<main class="sheet">
+  <div class="r-head">
+    <div><div style="font-weight:800;color:#E8792B">LocoDel · Day report</div><h1><%= h.fmtDate(date) %></h1></div>
+    <div class="who">Prepared for <b><%= admin.admin_name || 'Admin' %></b> (<%= admin.role %><%= admin.zone_name ? ', ' + admin.zone_name : '' %>)<br>Made <%= h.fmtDateTime(made) %></div>
+  </div>
+
+  <div class="r-kpis">
+    <div class="r-kpi hi"><b><%= h.money(totals.gross) %></b><span>Sales on this day</span></div>
+    <div class="r-kpi"><b><%= h.money(totals.commission) %></b><span>Platform commission (10%)</span></div>
+    <div class="r-kpi"><b><%= h.money(totals.fees) %></b><span>Delivery fees</span></div>
+    <div class="r-kpi"><b><%= totals.parts %></b><span>Shop orders (parts) delivered or on the way</span></div>
+  </div>
+
+  <h2>Where the money came from</h2>
+  <% if (!revenue.length) { %><p class="muted">No orders were placed on this day. Pick another day at the top.</p><% } else { const max = Math.max.apply(null, revenue.map(function (r) { return Number(r.gross_sales) || 0; })) || 1; %>
+  <div class="rbars">
+    <% revenue.forEach(function (r) { %>
+    <div class="rbar"><span><b><%= r.zone_name %></b> · <%= r.business_type %></span><span class="t"><i style="width:<%= Math.max(3, Math.round(Number(r.gross_sales) / max * 100)) %>%"></i></span><span style="text-align:right"><%= h.money(r.gross_sales) %></span></div>
+    <% }) %>
+  </div>
+  <table style="margin-top:8px">
+    <tr><th>Zone</th><th>Type</th><th class="n">Parts</th><th class="n">Sales</th><th class="n">Delivery fees</th><th class="n">Commission</th></tr>
+    <% revenue.forEach(function (r) { %><tr><td><%= r.zone_name %></td><td><%= r.business_type %></td><td class="n"><%= r.number_of_suborders %></td><td class="n"><%= h.money(r.gross_sales) %></td><td class="n"><%= h.money(r.delivery_fees) %></td><td class="n"><%= h.money(r.platform_commission) %></td></tr><% }) %>
+    <tr><th colspan="2">Total</th><th class="n"><%= totals.parts %></th><th class="n"><%= h.money(totals.gross) %></th><th class="n"><%= h.money(totals.fees) %></th><th class="n"><%= h.money(totals.commission) %></th></tr>
+  </table>
+  <% } %>
+
+  <div class="two">
+    <div>
+      <h2>Zones on this day</h2>
+      <table>
+        <tr><th>Zone</th><th class="n">Active shops</th><th class="n">Orders</th><th class="n">Avg order</th></tr>
+        <% perZone.forEach(function (z) { %><tr><td><%= z.zone_name %></td><td class="n"><%= z.businesses %></td><td class="n"><%= z.orders %></td><td class="n"><%= z.avg != null ? h.money(z.avg) : '—' %></td></tr><% }) %>
+      </table>
+    </div>
+    <div>
+      <h2>Best riders of the day</h2>
+      <% if (!riders.length) { %><p class="muted">No delivery was completed on this day.</p><% } else { %>
+      <table>
+        <tr><th>#</th><th>Rider</th><th class="n">Delivered</th></tr>
+        <% riders.forEach(function (r) { %><tr><td><%= ['🥇','🥈','🥉'][r.rider_rank - 1] || r.rider_rank %></td><td><%= r.rider_name %></td><td class="n"><%= r.completed_delivery_count %></td></tr><% }) %>
+      </table>
+      <% } %>
+    </div>
+  </div>
+
+  <h2>Platform right now</h2>
+  <div class="r-kpis" style="margin-top:4px">
+    <div class="r-kpi"><b><%= health.active_businesses || 0 %></b><span>Active businesses</span></div>
+    <div class="r-kpi"><b><%= health.available_riders || 0 %></b><span>Available riders</span></div>
+    <div class="r-kpi"><b><%= pending %></b><span>Waiting for approval</span></div>
+    <div class="r-kpi"><b><%= health.low_ratings_today || 0 %></b><span>Low ratings today</span></div>
+  </div>
+  <div class="note <%= mismatches.length ? 'bad' : 'ok' %>"><b><%= mismatches.length ? h.plural(mismatches.length, 'order') + ' whose totals do not match the payment' : 'Every order total matches its payment.' %></b> <%= mismatches.length ? 'Orders: ' + mismatches.map(function (m) { return '#' + m.order_id; }).join(', ') + '.' : 'The books are balanced.' %></div>
+
+  <p class="r-foot">Figures come from the Milestone 2 reports Daily_Revenue_Report, ZoneOrderReport, TopRiders, Platform_Health_Snapshot and Reconcile_Order_Totals. Commission is 10% of the products of non-cancelled shop orders.</p>
+</main>
+</body>
+</html>

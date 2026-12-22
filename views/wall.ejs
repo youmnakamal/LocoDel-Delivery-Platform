@@ -1,0 +1,41 @@
+<%- include('partials/head') %>
+<body class="wall-body">
+<%
+  // Four columns of real product photos (food and pharmacy) that slide up and down forever.
+  const cols = [[], [], [], []];
+  const list = photos.length ? photos : [];
+  list.forEach(function (src, i) { cols[i % 4].push(src); });
+  const tones = ['#E2521A', '#F6C75E', '#3F86A3', '#12163F'];
+%>
+<div class="wall" aria-hidden="true">
+  <% cols.forEach(function (c, ci) { const items = c.length ? c : [null, null, null]; %>
+  <div class="wall-col <%= ci % 2 ? 'down' : 'up' %>" style="--t:<%= 46 + ci * 9 %>s">
+    <% [0, 1].forEach(function () { items.forEach(function (src, ii) { %>
+      <div class="wall-tile" style="--h:<%= [220, 290, 250, 320][(ii + ci) % 4] %>px;--bg:<%= tones[(ii + ci) % 4] %>"><% if (src) { %><img src="<%= src %>" alt="" loading="lazy"><% } %></div>
+    <% }) }) %>
+  </div>
+  <% }) %>
+</div>
+<div class="wall-shade" aria-hidden="true"></div>
+
+<main class="wall-box">
+  <div class="wall-brand"><%- include('partials/logo') %><span>LocoDel</span></div>
+  <h1>Your neighbourhood,<br><i>one ride away.</i></h1>
+  <p>Food from the restaurants and medicine from the pharmacies around you, brought to your door by riders from your own zone.</p>
+  <% if (typeof stats !== 'undefined' && stats) { %>
+  <ul class="wall-stats" aria-label="LocoDel right now">
+    <li><b data-count="<%= stats.delivered %>">0</b><span>orders delivered</span></li>
+    <li><b data-count="<%= stats.shops %>">0</b><span>shops open</span></li>
+    <li><b data-count="<%= stats.products %>">0</b><span>products on the menu</span></li>
+    <li><b data-count="<%= stats.riders %>">0</b><span>riders on the road</span></li>
+  </ul>
+  <% } %>
+  <a class="btn wall-login" href="/choose" data-wall-go><%- icon('log-in') %>Log in</a>
+  <button class="btn wall-demo" type="button" data-demo-start>▶ Watch the demo <small>2 min, it plays by itself</small></button>
+  <p class="wall-new">New here? <a href="/choose" data-wall-go>Create an account</a> · <a href="/about">How we built it</a></p>
+</main>
+<%- include('partials/toasts') %>
+<div class="ver-tag">LocoDel · version <%= VERSION %></div>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body>
+</html>

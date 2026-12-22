@@ -1,0 +1,28 @@
+<%
+  // City pulse: what is moving in every zone right now (t56_ZonePulse) with its delivery speed (ZoneDeliveryPerformance)
+  const rows = pulse.map(function (z) {
+    const s = speed.find(function (x) { return x.zone_id === z.zone_id; }) || {};
+    const mins = s.avg_tracking_time != null ? Math.round(Number(s.avg_tracking_time)) : null;
+    return { name: z.zone_name, onTheWay: Number(z.parts_on_the_way) || 0, free: Number(z.riders_free) || 0, today: Number(z.orders_today) || 0, mins: mins,
+             sub: (Number(z.parts_on_the_way) || 0) + ' on the way' };
+  });
+  const moving = rows.reduce(function (t, r) { return t + r.onTheWay; }, 0);
+  const short = rows.filter(function (r) { return r.onTheWay > r.free && r.onTheWay > 0; });
+%>
+<div class="pulse">
+  <div class="pulse-map"><%- include('../partials/zone-map', { zones: rows, mine: admin.zone_name, theme: 'light', mode: 'admin' }) %></div>
+  <div class="pulse-side">
+    <p class="pulse-say"><b><%= moving ? h.plural(moving, 'delivery', 'deliveries') + ' on the way' : 'Quiet right now' %></b><%= moving ? (short.length ? ' More orders than free riders in ' + short.map(function (r) { return r.name; }).join(' and ') + '.' : ' Every zone has riders to spare.') : ' No order is being prepared or delivered.' %></p>
+    <ul class="pulse-list">
+      <% rows.forEach(function (r) { %>
+      <li class="<%= r.onTheWay ? 'busy' : '' %>">
+        <span class="pz"><i></i><%= r.name %></span>
+        <span><b><%= r.onTheWay %></b>on the way</span>
+        <span><b class="<%= r.onTheWay > r.free ? 'short' : '' %>"><%= r.free %></b>riders free</span>
+        <span><b><%= r.today %></b>orders today</span>
+        <span><b><%= r.mins != null ? r.mins : '—' %></b>min avg</span>
+      </li>
+      <% }) %>
+    </ul>
+  </div>
+</div>

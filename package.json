@@ -1,0 +1,26 @@
+{
+  "name": "localdel-delivery-marketplace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Databases I – Milestone 3 – Local Business Delivery and Fulfillment Management System (Team 56)",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.1.1",
+    "chart.js": "^4.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "lucide-static": "^0.468.0",
+    "mssql": "^11.0.1"
+  },
+  "optionalDependencies": {
+    "msnodesqlv8": "^5.6.0"
+  }
+}

@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>My orders</h1><p>Where is your order now, and when will it arrive? Open an order to cancel it, reorder it or review it.</p></div><%- include('../partials/head-art') %></div>
+<% if (!orders.length) { %>
+<section class="panel"><%- include('../partials/empty', { ic: 'package', art: 'takeout', heading: 'No orders yet', text: 'Your first order is one tap away. It will appear here after checkout.' }) %><div class="row" style="justify-content:center"><a class="btn btn-ink" href="/customer"><%- icon('store') %>Browse shops</a></div></section>
+<% } else { %>
+<div class="stack">
+<% orders.forEach(function (o) { %>
+  <a class="panel order-row" href="/customer/orders/<%= o.order_id %>" style="display:grid">
+    <div>
+      <div class="row"><b style="font-size:17px">Order #<%= o.order_id %></b><span class="chip <%= h.statusClass(o.status) %>"><span class="dot"></span><%= o.status %></span></div>
+      <p class="small muted mt-s"><%= h.fmtDateTime(o.order_date) %>, <%= o.zone_name %>, <%= h.plural(o.number_of_suborders, 'shop') %></p>
+    </div>
+    <div>
+      <% if (o.parts) { o.parts.filter(function (p) { return p.status !== 'Cancelled'; }).forEach(function (p) { %>
+        <div class="small"><b><%= p.business_name %></b>: <%= p.status %></div><%- include('../partials/eta-line', { part: p }) %>
+      <% }) } else { %>
+        <span class="small muted"><%= o.status === 'Delivered' ? 'Delivered. Tap to review it or reorder.' : (o.status === 'Cancelled' ? 'Cancelled' + (Number(o.refunded_amount) > 0 ? ', ' + h.money(o.refunded_amount) + ' refunded' : '') : '') %></span>
+      <% } %>
+    </div>
+    <div style="text-align:right"><div class="price"><%= h.money(o.total_amount) %></div><div class="small muted"><%= o.payment_method || '' %><%= Number(o.discount_amount) > 0 ? ', saved ' + h.money(o.discount_amount) : '' %></div></div>
+  </a>
+<% }) %>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

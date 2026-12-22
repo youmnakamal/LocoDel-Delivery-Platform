@@ -1,0 +1,23 @@
+<%- include('../partials/top', { charts: true }) %>
+<div class="page-head ph-hero"><div><h1>Riders</h1><p>Who are the best riders of a period, and who is falling behind?</p></div><%- include('../partials/head-art') %></div>
+<%- include('../partials/range', { from: range.from, to: range.to, first: range.first, last: range.last, error }) %>
+<section class="panel mt">
+  <div class="panel-head"><div><h2>Top riders, <%= h.fmtDate(range.from) %> to <%= h.fmtDate(range.to) %></h2><p>Ranked by completed deliveries in the period.</p></div></div>
+  <% if (!top.length) { %><%- include('../partials/empty', { ic: 'bike', heading: 'No completed deliveries in this period', text: 'Widen the dates.' }) %><% } else { %>
+  <div class="podium"><% top.forEach(function (t) { %>
+    <div class="p <%= t.rider_rank === 1 ? 'first' : '' %>"><div class="rank">#<%= t.rider_rank %></div><b><%= t.rider_name %></b><div class="small muted"><%= h.plural(t.completed_delivery_count, 'delivery', 'deliveries') %></div></div>
+  <% }) %></div>
+  <% } %>
+</section>
+<section class="panel mt">
+  <div class="panel-head"><div><h2>Every rider, all time</h2><p>Flags show who may need support: a rating under 3.5, or under half the average of <%= h.num(avgDone, 1) %> deliveries.</p></div></div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>Rider</th><th>Zone</th><th class="num">Completed</th><th>Rating</th><th>Needs attention</th></tr></thead>
+    <tbody><% all.forEach(function (r) { %>
+      <tr><td class="strong"><%= r.rider_name %></td><td><%= r.zone_name %></td><td class="num"><%= r.completed_deliveries %></td>
+        <td><%- r.avg_rating != null ? h.stars(r.avg_rating) + ' <span class="small">' + h.num(r.avg_rating, 2) + '</span>' : '<span class="muted small">Not rated</span>' %></td>
+        <td><% if (!r.flags.length) { %><span class="chip st-active"><%- icon('check') %>On track</span><% } else { r.flags.forEach(function (f) { %><span class="chip <%= f === 'Not rated yet' ? '' : 'st-pending' %>" style="margin:2px"><%= f %></span><% }) } %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+</section>
+<%- include('../partials/bottom', { charts: true }) %>

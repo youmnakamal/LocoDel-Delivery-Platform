@@ -1,0 +1,23 @@
+<%
+  // Live picture of one part on its way: the shop on the left, the customer's door on the right,
+  // and the rider moving along the route. Preparing = first 18% of the route; riding = the rest.
+  const now = h.naiveNow().getTime();
+  const ms = function (d) { return d ? h.toDate(d).getTime() : null; };
+  const assigned = ms(part.assigned_at), picked = ms(part.picked_up_at), eta = part.eta ? part.eta.eta.getTime() : null;
+  let phase = 'wait', from = null, to = null;
+  if (part.status === 'Delivered') phase = 'done';
+  else if (part.status === 'Picked Up' && picked && eta) { phase = 'ride'; from = picked; to = eta; }
+  else if (part.status === 'Assigned' && assigned && eta) { phase = 'prep'; from = assigned; to = picked || (assigned + (part.eta.prep * 60000)); }
+  const lg = photos.logo(part);
+  const rider = (part.rider_name || 'Your rider').split(' ')[0];
+%>
+<div class="trip" data-trip data-phase="<%= phase %>" data-now="<%= now %>" data-from="<%= from || '' %>" data-to="<%= to || '' %>" aria-hidden="true">
+  <svg viewBox="0 0 600 120" preserveAspectRatio="none">
+    <path class="trip-base" d="M46 84 C 140 20, 220 120, 320 66 S 480 20, 556 56"/>
+    <path class="trip-done" pathLength="100" d="M46 84 C 140 20, 220 120, 320 66 S 480 20, 556 56"/>
+  </svg>
+  <span class="trip-end shop"><% if (lg) { %><img src="<%= lg %>" alt=""><% } else { %><%- icon(part.business_type === 'Pharmacy' ? 'pill' : 'store') %><% } %></span>
+  <span class="trip-end home"><%- icon('house') %></span>
+  <span class="trip-rider"><%- icon('bike') %></span>
+  <span class="trip-say"><% if (phase === 'done') { %>Delivered. Enjoy!<% } else if (phase === 'ride') { %><%= rider %> is on the way to you<% } else if (phase === 'prep') { %><%= part.business_name %> is preparing your order, <%= rider %> is waiting<% } else { %>Waiting for a rider<% } %></span>
+</div>

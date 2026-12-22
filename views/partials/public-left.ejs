@@ -1,0 +1,56 @@
+<%
+  // The side of the log in and register pages: a short film of three scenes for each account type.
+  // A big headline sits behind a floating dish or object, small 3D bits drift around it and flakes fall.
+  const r = typeof role !== 'undefined' && role ? role : 'customer';
+  const S = '/public/img/scene/';
+  const SCENES = {
+    customer: [
+      { eye: 'Restaurants near you', h: ['HUNGRY?'], sub: 'Hot food, from your street to your door.', hero: 'pizza.png', photo: true, bits: ['tomato.png', 'herb.png', 'cheese.png'] },
+      { eye: 'Pharmacies near you', h: ['FEELING', 'UNWELL?'], sub: 'Medicine and care, without leaving home.', hero: 'pill.png', bits: ['bandage.png', 'stethoscope.png', 'syringe.png'] },
+      { eye: 'Comfort food', h: ['SOUP', 'SEASON.'], sub: 'Something warm is one tap away.', hero: 'miso.png', photo: true, bits: ['coffee.png', 'herb.png', 'chili.png'] }
+    ],
+    partner: [
+      { eye: 'For restaurants and pharmacies', h: ['OPEN YOUR', 'DOORS.'], sub: 'Every customer in your zone, on one menu.', hero: 'bellhop.png', bits: ['door.png', 'bread.png', 'coffee.png'] },
+      { eye: 'Your menu, live', h: ['MADE', 'FRESH.'], sub: 'Add products, set offers, watch orders come in.', hero: 'cook.png', bits: ['baguette.png', 'pan.png', 'croissant.png'] },
+      { eye: 'Your numbers', h: ['GROW', 'DAILY.'], sub: 'See what sells and what customers say.', hero: 'chartinc.png', bits: ['trophy.png', 'moneybag.png', 'star.png'] }
+    ],
+    rider: [
+      { eye: 'For riders', h: ['THE CITY', 'IS YOURS.'], sub: 'Pick up, ride, deliver. Repeat.', hero: 'city.png', bits: ['pin.png', 'package.png', 'stopwatch.png'] },
+      { eye: 'Every ride counts', h: ['RIDE.', 'EARN.'], sub: 'Your earnings fill up with every delivery.', hero: 'moneybag.png', bits: ['moneywings.png', 'coin.png', 'bolt.png'] },
+      { eye: 'Find your way', h: ['ZONE BY', 'ZONE.'], sub: 'Maadi, Zamalek, New Cairo and Heliopolis.', hero: 'motorway.png', bits: ['worldmap.png', 'compass.png', 'flag.png'] }
+    ],
+    admin: [
+      { eye: 'Admin console', h: ['KEEP CAIRO', 'MOVING.'], sub: 'Zones, shops, riders and money in one view.', hero: 'trafficlight.png', bits: ['globe.png', 'rocket.png', 'stopwatch.png'] },
+      { eye: 'Platform health', h: ['NOTHING', 'MISSED.'], sub: 'Totals that do not match are flagged first.', hero: 'magnifier.png', bits: ['check.png', 'shield.png', 'bell.png'] },
+      { eye: 'Every zone', h: ['CITY', 'PULSE.'], sub: 'Who is busy, who is free, who is late.', hero: 'satellite.png', bits: ['worldmap.png', 'chartinc.png', 'bolt.png'] }
+    ]
+  }[r] || [];
+  const TICK = {
+    customer: ['Koshary', 'Pizza', 'Sushi', 'Vitamins', 'Rice pudding', 'Painkillers', 'Grill', 'Tiramisu'],
+    partner: ['Fresh orders', 'New customers', 'Live menu', 'Offers', 'Reviews', 'Daily growth'],
+    rider: ['Maadi', 'Zamalek', 'New Cairo', 'Heliopolis', 'Pick up', 'Deliver', 'Earn'],
+    admin: ['Zones', 'Shops', 'Riders', 'Vouchers', 'Revenue', 'Health checks']
+  }[r] || [];
+%>
+<section class="public-left cine pl-<%= r %>" data-cine aria-label="LocoDel">
+  <a class="brand cine-brand" href="/"><%- include('logo') %><span class="brand-name">LocoDel</span></a>
+  <div class="cine-stage">
+    <canvas class="cine-flakes" aria-hidden="true"></canvas>
+    <% SCENES.forEach(function (s, i) { %>
+    <div class="cine-slide<%= i === 0 ? ' on' : '' %>" data-scene="<%= i %>" <%= i === 0 ? '' : 'aria-hidden=true' %>>
+      <p class="cine-eye"><span><%= String(i + 1).padStart(2, '0') %></span><%= s.eye %></p>
+      <h2 class="cine-h" style="--n:<%= Math.max.apply(null, s.h.map(function (l) { return l.length; })) %>" aria-label="<%= s.h.join(' ') %>"><% s.h.forEach(function (line, li) { %><span class="ln"><% line.split('').forEach(function (ch, ci) { %><i style="--d:<%= (li * 6 + ci) * 35 %>ms"><%= ch === ' ' ? ' ' : ch %></i><% }) %></span><% }) %></h2>
+      <div class="cine-obj" data-depth="1"><img class="cine-hero<%= s.photo ? ' photo' : '' %>" src="<%= S + s.hero %>" alt="" draggable="false"></div>
+      <% s.bits.forEach(function (b, bi) { %><img class="cine-bit b<%= bi + 1 %>" data-depth="<%= [2.2, 1.6, 2.8][bi] %>" src="<%= S + b %>" alt="" draggable="false"><% }) %>
+      <p class="cine-sub"><em><%= s.sub %></em></p>
+    </div>
+    <% }) %>
+  </div>
+  <div class="cine-ticker" aria-hidden="true"><div class="cine-track"><% [0, 1].forEach(function () { TICK.forEach(function (w, wi) { %><span class="<%= wi % 2 ? 'fill' : 'line' %>"><%= w %></span><b>✦</b><% }) }) %></div></div>
+  <div class="cine-foot">
+    <p class="lede"><%= typeof lede !== 'undefined' ? lede : '' %></p>
+    <div class="cine-dots" role="tablist" aria-label="Scenes">
+      <% SCENES.forEach(function (s, i) { %><button type="button" role="tab" aria-label="Scene <%= i + 1 %>: <%= s.h.join(' ') %>" aria-selected="<%= i === 0 %>" data-go="<%= i %>"></button><% }) %>
+    </div>
+  </div>
+</section>

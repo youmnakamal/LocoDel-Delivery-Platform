@@ -1,0 +1,240 @@
+<%- include('../partials/top') %>
+<%- include('../partials/cart-start') %>
+<% if (birthday) { const first = (me.customer_name || '').split(' ')[0]; %>
+<section class="bday" data-birthday data-bday-key="<%= h.todayIso() %>">
+  <img class="bday-cake" src="/public/img/scene/cupcake.png" alt="" aria-hidden="true">
+  <div><p class="bday-eye">Today is your day</p><h2>Happy birthday, <%= first %>!</h2><p>From all of us at LocoDel<%= birthdayAge ? ': happy ' + birthdayAge + '!' : '.' %> Treat yourself to something sweet today.</p></div>
+  <a class="btn bday-btn" href="/customer/category?c=Desserts"><%- icon('gift') %>Find a treat</a>
+  <img class="bday-party" src="/public/img/scene/party.png" alt="" aria-hidden="true">
+</section>
+<% } %>
+<%
+  const hr = h.naiveNow().getUTCHours();
+  const tod = hr >= 5 && hr < 12 ? 'morning' : hr >= 12 && hr < 17 ? 'afternoon' : hr >= 17 && hr < 22 ? 'evening' : 'night';
+  const hello = { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Up late' }[tod];
+  const openNow = near.filter(function (b) { return b.is_open_now; }).length;
+  const todLine = { morning: openNow + ' shops near you are open for the morning.', afternoon: openNow + ' shops near you are open right now.',
+                    evening: openNow + ' shops near you are open tonight.', night: openNow ? openNow + ' shops near you are still open.' : 'Most shops are closed now. Pharmacies open around the clock show first.' }[tod];
+%>
+<% if (typeof again !== 'undefined' && again && againItems.length && me.active_address_id) { %>
+<section class="again" aria-label="Order again">
+  <div class="again-pics">
+    <% againItems.slice(0, 3).forEach(function (i, k) { const ph = photos.product(i); %><span class="again-pic" style="--k:<%= k %>"><img src="<%= ph.src %>" alt="" onerror="this.remove()"></span><% }) %>
+  </div>
+  <div class="again-txt">
+    <span class="again-eye"><%- icon('repeat') %> Order again</span>
+    <b><%= againItems.slice(0, 2).map(function (i) { return i.quantity + ' × ' + i.product_name; }).join(', ') %><%= againItems.length > 2 ? ' and ' + (againItems.length - 2) + ' more' : '' %></b>
+    <small>Your order #<%= again.order_id %> from <%= h.fmtDate(again.order_date) %>.<%= (typeof hasCart !== 'undefined' && hasCart) ? '' : ' One tap puts the same products back in your cart.' %></small>
+  </div>
+  <% if (typeof hasCart !== 'undefined' && hasCart) { %>
+  <div class="again-wait"><small>You already have a cart for this address. Check it out first, then this order is one tap away.</small><a class="btn btn-line" href="/customer/cart"><%- icon('shopping-bag') %>Go to my cart</a></div>
+  <% } else { %>
+  <form method="post" action="/customer/orders/<%= again.order_id %>/reorder" class="inline">
+    <input type="hidden" name="address_id" value="<%= me.active_address_id %>">
+    <button class="btn btn-go" type="submit"><%- icon('repeat') %>Order again</button>
+  </form>
+  <% } %>
+</section>
+<% } %>
+<% if (stories.length) { %>
+<section class="stories" aria-label="Today's offers">
+  <div class="stories-title"><b>Today's offers</b><span>Tap a shop</span></div>
+  <% stories.forEach(function (st, i) { %>
+  <button class="story-btn" type="button" data-story="<%= i %>" aria-label="Offers from <%= st.name %>, <%= h.plural(st.items.length, 'offer') %>">
+    <span class="story-ring"><span class="biz-logo<%= st.logo ? '' : ' none' %>"><% if (st.logo) { %><img src="<%= st.logo %>" alt=""><% } else { %><%= h.initials(st.name) %><% } %></span></span>
+    <span class="story-name"><%= st.name %></span>
+  </button>
+  <% }) %>
+</section>
+<div class="sv" data-stories hidden role="dialog" aria-modal="true" aria-label="Shop offers">
+  <script type="application/json" data-stories-json><%- JSON.stringify(stories).replace(/</g, '\\u003c') %></script>
+  <div class="sv-card">
+    <div class="sv-bars"></div>
+    <div class="sv-head"><span class="sv-logo"></span><b class="sv-shop"></b><button class="sv-x" type="button" aria-label="Close"><%- icon('x') %></button></div>
+    <div class="sv-photo"><img alt=""></div>
+    <div class="sv-body">
+      <span class="sv-save"></span>
+      <h3 class="sv-name"></h3>
+      <p class="sv-price"><b></b> <s></s></p>
+      <form method="post" action="/customer/cart/add" class="sv-add"><input type="hidden" name="product_id"><input type="hidden" name="quantity" value="1"><input type="hidden" name="notes" value=""><input type="hidden" name="name"><input type="hidden" name="business">
+        <button class="btn btn-go btn-block" type="submit"><%- icon('plus') %>Add to cart</button></form>
+    </div>
+    <button class="sv-prev" type="button" aria-label="Previous offer"></button><button class="sv-next" type="button" aria-label="Next offer"></button>
+  </div>
+</div>
+<% } %>
+
+<% if (!me.active_address) { %>
+<div class="notice sun"><%- icon('map-pin', 'lg') %><div style="flex:1"><b>Where should we deliver?</b>Shops only deliver inside their own zone, so we need your address first.</div><a class="btn btn-go" href="/customer/addresses"><%- icon('plus') %>Add address</a></div>
+<% } else { %>
+<%
+  // Big deal cards from today's discounted products (the same data as the offer stories)
+  const deals = []; stories.forEach(function (st) { st.items.forEach(function (it) { deals.push(Object.assign({ shop: st.name, logo: st.logo }, it)); }); });
+  const CAT3D = { 'Main Dishes': 'curry', 'Desserts': 'donut', 'Pizza': 'pizza-slice', 'Painkillers': 'pill', 'Vitamins': 'orange', 'Hygiene': 'bandage', 'Sushi': 'sushi',
+                  'Soups': 'noodles', 'Grill': 'meat', 'Sandwiches': 'sandwich', 'Seafood': 'sushi' };
+  const tones = ['t-orange', 't-yellow', 't-sky', 't-cream'];
+%>
+<% if (deals.length) { %>
+<section class="deals" aria-label="Deals near you">
+  <div class="row between deals-head"><h2>Deals near you</h2><div class="deals-nav"><button type="button" class="btn btn-sm btn-line" data-deals-prev aria-label="Previous deal"><%- icon('chevron-left') %></button><button type="button" class="btn btn-sm btn-line" data-deals-next aria-label="Next deal"><%- icon('chevron-right') %></button></div></div>
+  <div class="deals-track" data-deals>
+    <% deals.forEach(function (d, i) { const pct = d.price ? Math.round(d.save / d.price * 100) : 0; %>
+    <article class="deal d<%= i % 4 %>">
+      <div class="deal-text">
+        <span class="deal-shop"><%= d.shop %></span>
+        <p class="deal-big"><%= pct %>%<small>off</small></p>
+        <h3><%= d.name %></h3>
+        <p class="deal-price"><b><%= h.money(d.final) %></b> <s><%= h.money(d.price) %></s></p>
+        <form method="post" action="/customer/cart/add"><input type="hidden" name="product_id" value="<%= d.product_id %>"><input type="hidden" name="quantity" value="1"><input type="hidden" name="notes" value=""><input type="hidden" name="name" value="<%= d.name %>"><input type="hidden" name="business" value="<%= d.shop %>">
+          <button class="btn deal-btn" type="submit"><%- icon('plus') %>Add to cart</button></form>
+      </div>
+      <div class="deal-pic"><span class="deal-burst" aria-hidden="true"></span><img src="<%= d.photo %>" alt="<%= d.name %>" loading="lazy"></div>
+    </article>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<%
+  // "What's your mood?": each mood jumps to the first of its categories that is on sale in my zone
+  const have = {}; categories.forEach(function (c) { have[c.category] = c.products; });
+  const MOODS = [
+    { key: 'starving', title: 'Starving', img: 'meat', tone: 't-orange', cats: ['Main Dishes', 'Grill', 'Pizza', 'Sandwiches'] },
+    { key: 'sweet', title: 'Sweet tooth', img: 'icecream', tone: 't-yellow', cats: ['Desserts'] },
+    { key: 'sick', title: 'Feeling sick', img: 'stethoscope', tone: 't-sky', cats: ['Painkillers', 'Vitamins', 'Hygiene'] },
+    { key: 'light', title: 'Something light', img: 'sushi', tone: 't-cream', cats: ['Sushi', 'Sandwiches', 'Soups'] }
+  ].map(function (m) { const on = m.cats.filter(function (c) { return have[c]; }); return Object.assign(m, { on: on }); }).filter(function (m) { return m.on.length; });
+%>
+<% if (MOODS.length >= 2) { %>
+<section class="moods" aria-label="What's your mood?">
+  <h2>What's your mood, <%= (me.customer_name || '').split(' ')[0] %>?</h2>
+  <div class="mood-grid">
+    <% MOODS.forEach(function (m, i) { %>
+    <a class="mood <%= m.tone %>" href="/customer/category?c=<%= encodeURIComponent(m.on[0]) %>" data-mood="<%= m.key %>" style="--i:<%= i %>">
+      <img src="/public/img/scene/<%= m.img %>.png" alt="" aria-hidden="true">
+      <b><%= m.title %></b><span><%= m.on.join(', ') %></span>
+    </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<% if (wheel && wheel.length >= 3) { %>
+<section class="wheel-sec" aria-label="Spin the wheel">
+  <div class="wheel-text">
+    <h2>Can't decide what to eat?</h2>
+    <p>Let the wheel pick today's food. Every slice is food you can order right now near <%= me.active_address %>.</p>
+    <button class="btn btn-go wheel-go" type="button" data-wheel-spin><%- icon('refresh-cw') %>Spin the wheel</button>
+  </div>
+  <div class="wheel-box">
+    <span class="wheel-pointer" aria-hidden="true"></span>
+    <svg class="wheel" viewBox="-110 -110 220 220" data-wheel='<%- JSON.stringify(wheel).replace(/'/g, "&#39;") %>' aria-hidden="true"></svg>
+    <button class="wheel-hub" type="button" data-wheel-spin aria-label="Spin the wheel">Spin</button>
+  </div>
+</section>
+<div class="wheel-win" data-wheel-win hidden role="dialog" aria-modal="true" aria-label="The wheel picked">
+  <div class="ww-card">
+    <canvas class="confetti" data-ww-confetti></canvas>
+    <p class="ww-eyebrow">Today you're eating</p>
+    <img class="ww-photo" alt="">
+    <h3 class="ww-name"></h3>
+    <p class="ww-shop"></p>
+    <div class="ww-acts">
+      <form method="post" action="/customer/cart/add"><input type="hidden" name="product_id"><input type="hidden" name="quantity" value="1"><input type="hidden" name="notes" value=""><input type="hidden" name="name"><input type="hidden" name="business">
+        <button class="btn btn-go" type="submit"><%- icon('plus') %>Add to cart</button></form>
+      <a class="btn btn-line ww-open" href="#"><%- icon('store') %>Open shop</a>
+      <button class="btn btn-ghost" type="button" data-ww-again><%- icon('refresh-cw') %>Spin again</button>
+    </div>
+  </div>
+</div>
+<% } %>
+<% if (categories.length) { %>
+<section class="cats" aria-label="Browse by product category">
+  <h2>What are you craving?</h2>
+  <div class="cat-grid">
+    <% categories.forEach(function (c, i) { %>
+    <a class="cat <%= tones[i % 4] %>" href="/customer/category?c=<%= encodeURIComponent(c.category) %>" style="--i:<%= i %>">
+      <img src="/public/img/scene/<%= CAT3D[c.category] || 'takeout' %>.png" alt="" aria-hidden="true">
+      <b><%= c.category %></b><span><%= h.plural(c.products, 'product') %></span>
+    </a>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+<% } %>
+
+<% if (active.length) { %>
+<section class="mt-l">
+  <div class="row between" style="margin-bottom:12px"><h2>On the way</h2><a href="/customer/orders" class="small">All orders</a></div>
+  <div class="grid g2">
+  <% active.forEach(function (o) { %>
+    <a class="panel" href="/customer/orders/<%= o.order_id %>" style="text-decoration:none;display:block">
+      <div class="row between"><b>Order #<%= o.order_id %></b><span class="chip <%= h.statusClass(o.status) %>"><span class="dot"></span><%= o.status %></span></div>
+      <% o.parts.filter(function (p) { return p.status !== 'Cancelled'; }).forEach(function (p) { %>
+        <div class="mt"><div class="small" style="font-weight:700"><%= p.business_name %></div><%- include('../partials/route', { part: p, placedAt: o.order_date }) %><%- include('../partials/eta-line', { part: p }) %></div>
+      <% }) %>
+    </a>
+  <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% if (me.active_address) { %>
+<section class="mt-l">
+  <div class="row between" style="margin-bottom:12px"><h2>Shops in <%= me.active_zone %></h2><span class="small muted"><%= h.plural(near.length, 'shop') %></span></div>
+  <% if (!near.length) { %><div class="panel"><%- include('../partials/empty', { ic: 'store', heading: 'No shop delivers to ' + me.active_zone + ' yet', text: 'Try an address in another zone.' }) %></div><% } else { %>
+  <div class="biz-grid"><% near.forEach(function (b) { %><%- include('../partials/biz-card', { b: b }) %><% }) %></div>
+  <% } %>
+</section>
+<% } %>
+
+<% if (story) { const dph = story.dish ? photos.product(story.dish) : null; %>
+<section class="story mt-l" aria-label="Your food story">
+  <div class="story-head"><h2>Your food story</h2><p>Since your first order on <%= h.fmtDate(story.first) %></p></div>
+  <div class="story-grid">
+    <div class="story-num"><b data-count="<%= story.orders %>"><%= story.orders %></b><span><%= story.orders === 1 ? 'order' : 'orders' %> placed</span></div>
+    <div class="story-num"><b><%= h.num(story.spent, 0) %> <small style="display:inline;font-size:16px;color:var(--saffron)">EGP</small></b><span>spent on good food and care</span></div>
+    <% if (story.shop) { const lg = photos.logo(story.shop); %>
+    <a class="story-shop" href="/customer/business/<%= story.shop.business_id %>">
+      <span class="biz-logo sm<%= lg ? '' : ' none' %>"><% if (lg) { %><img src="<%= lg %>" alt=""><% } else { %><%= h.initials(story.shop.business_name) %><% } %></span>
+      <span><small>Your go-to shop</small><b><%= story.shop.business_name %></b><small><%= h.plural(story.shopUnits, 'item') %> ordered</small></span>
+    </a>
+    <% } %>
+    <% if (story.dish) { %>
+    <div class="story-dish">
+      <img src="<%= dph.src %>" alt="<%= dph.alt %>" onerror="this.remove()">
+      <span><small>Your favourite</small><b><%= story.dish.product_name %></b><small>ordered <%= story.dish.qty %> <%= story.dish.qty === 1 ? 'time' : 'times' %></small></span>
+    </div>
+    <% } %>
+  </div>
+</section>
+<% } %>
+
+<% if (recommended.length) { %>
+<section class="mt-l">
+  <div class="row between" style="margin-bottom:12px"><div><h2>Picked for you</h2><p class="small muted">From the categories you order most, things you have not tried yet.</p></div><a class="small" href="/customer/favorites">Favorites</a></div>
+  <div class="grid g3">
+  <% recommended.slice(0, 6).forEach(function (p) { %>
+    <% const ph = photos.product(p); %>
+    <div class="panel" style="padding:0;overflow:hidden">
+      <div class="rec-photo"><%- icon('utensils', 'xl') %><img src="<%= ph.src.replace('w=240&h=240', 'w=600&h=300') %>" alt="<%= ph.alt %>" loading="lazy" onerror="this.remove()"></div>
+      <div style="padding:14px 16px 16px">
+      <div class="row between"><span class="tag"><%= p.category %></span><span class="price"><%= h.money(p.final_price) %></span></div>
+      <h3 class="mt-s"><%= p.product_name %></h3><p class="small muted"><%= p.business_name %></p>
+      <form method="post" action="/customer/cart/add" class="mt-s"><input type="hidden" name="product_id" value="<%= p.product_id %>"><input type="hidden" name="quantity" value="1"><input type="hidden" name="name" value="<%= p.product_name %>"><input type="hidden" name="business" value="<%= p.business_name %>">
+        <button class="btn btn-line btn-sm" type="submit"><%- icon('plus') %>Add to cart</button></form>
+      </div>
+    </div>
+  <% }) %>
+  </div>
+</section>
+<% } %>
+
+<% if (vouchers.length) { %>
+<section class="mt-l">
+  <h2 style="margin-bottom:12px">Your vouchers</h2>
+  <div class="row" style="gap:16px"><% vouchers.forEach(function (v) { %>
+    <div class="ticket"><div class="stub"><div><%= v.is_percentage ? h.num(v.amount, 0) + '%' : h.num(v.amount, 0) %><small><%= v.is_percentage ? 'off' : 'EGP off' %></small></div></div>
+      <div class="body"><b><%= v.promo_code %></b><div class="small muted">Use at checkout until <%= h.fmtDate(v.expiry_date) %></div></div></div>
+  <% }) %></div>
+</section>
+<% } %>
+<%- include('../partials/bottom') %>

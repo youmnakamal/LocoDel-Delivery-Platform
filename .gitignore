@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.log
+.DS_Store
+
+# created while the site runs (support chats, review replies)
+data/
+
+# student IDs and emails are inside this PDF
+LocoDel-guide.pdf

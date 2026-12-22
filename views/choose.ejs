@@ -1,0 +1,42 @@
+<%- include('partials/head') %>
+<body class="choose-body">
+<%
+  const roles = [
+    { key: 'customer', title: 'Customer', line: 'Order food and medicine', img: 'bags', points: ['Shops in your zone', 'Track your rider', 'Vouchers and wallet'], register: true },
+    { key: 'partner', title: 'Partner', line: 'Sell from your kitchen or pharmacy', img: 'cook', points: ['Your menu, live', 'Offers and discounts', 'Sales and reviews'], register: true },
+    { key: 'rider', title: 'Rider', line: 'Ride and earn', img: 'scooter', points: ['Your next delivery', 'Earnings every day', 'Your rating'], register: true },
+    { key: 'admin', title: 'Admin', line: 'Run the city', img: 'satellite', points: ['Approve businesses', 'Zones and vouchers', 'Platform health'], register: false }
+  ];
+%>
+<header class="choose-top">
+  <a class="brand" href="/"><%- include('partials/logo') %><span class="brand-name">LocoDel</span></a>
+  <% if (zones && zones.length) { %><div class="start-zones" aria-label="Zones we deliver in"><%- icon('map-pin') %><%= zones.map(function (z) { return z.zone_name; }).join(', ') %></div><% } %>
+</header>
+<main class="choose">
+  <h1>Pick your character</h1>
+  <p class="choose-sub">Who are you today? Point at a card to see what you can do.</p>
+  <div class="chars">
+    <% roles.forEach(function (r, i) { %>
+    <article class="char ch-<%= r.key %>" style="--i:<%= i %>" tabindex="0" data-char="<%= r.key %>">
+      <div class="char-in">
+        <div class="char-front">
+          <img src="/public/img/scene/<%= r.img %>.png" alt="" aria-hidden="true">
+          <h2><%= r.title %></h2>
+          <p><%= r.line %></p>
+        </div>
+        <div class="char-back">
+          <h2><%= r.title %></h2>
+          <ul><% r.points.forEach(function (pt) { %><li><%- icon('check') %><%= pt %></li><% }) %></ul>
+          <a class="btn char-login" href="/login/<%= r.key %>" data-char-go><%- icon('log-in') %>Log in</a>
+          <% if (r.register) { %><a class="char-reg" href="/register/<%= r.key %>" data-char-go>Register</a><% } else { %><span class="char-note">Admins are added by a Super Admin.</span><% } %>
+        </div>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+  <div class="choose-foot"><a class="choose-back" href="/"><%- icon('arrow-left') %>Back</a><button class="choose-demo" type="button" data-demo-start>▶ Watch the demo</button></div>
+</main>
+<%- include('partials/toasts') %>
+<script src="/public/js/app.js?v=<%= ASSET %>"></script>
+</body>
+</html>

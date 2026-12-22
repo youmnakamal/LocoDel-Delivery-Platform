@@ -1,0 +1,41 @@
+<%- include('../partials/top') %>
+<div class="page-head ph-hero"><div><h1>Support inbox</h1><p>Customers write to LocoDel Care about their orders. Answer them here; they see your reply on their phone within seconds.</p></div><%- include('../partials/head-art') %></div>
+<div class="inbox">
+  <aside class="inbox-list">
+    <nav class="ib-tabs">
+      <a href="/admin/support" class="<%= tab === 'open' ? 'on' : '' %>">Open <b><%= counts.open %></b></a>
+      <a href="/admin/support?tab=resolved" class="<%= tab === 'resolved' ? 'on' : '' %>">Solved <b><%= counts.resolved %></b></a>
+    </nav>
+    <% if (typeof heat !== 'undefined' && heat.length) { const hm = heat[0].n; %>
+    <div class="heat-box"><b>🔥 Ticket heat</b><small>Shops in the most support tickets</small>
+      <% heat.forEach(function (x) { %><div class="hb-row"><span><%= x.name %></span><i style="--w:<%= (x.n / hm * 100).toFixed(0) %>%"></i><em><%= x.n %></em></div><% }) %></div>
+    <% } %>
+    <% if (!list.length) { %><div class="inbox-empty"><%- icon('inbox') %><p><%= tab === 'open' ? 'No open tickets. Everyone is happy!' : 'No solved tickets yet.' %></p></div><% } %>
+    <% list.forEach(function (x) { const last = x.messages[x.messages.length - 1]; const tp = topics[x.topic] || topics.other; %>
+    <a class="inbox-item <%= t && t.id === x.id ? 'on' : '' %> <%= x.unread_admin ? 'unread' : '' %>" href="/admin/support/<%= x.id %>">
+      <span class="hp-ic sm"><%- icon(tp.ic) %></span>
+      <span class="hp-tx"><b><%= x.customer_name %><% if (x.escalated) { %> <span class="esc-chip">Wants a person</span><% } %></b><small><%= tp.label %> · #LD-<%= x.id %> · <%= x.zone %></small><small class="ii-last"><%= last ? last.text.slice(0, 70) : '' %></small></span>
+      <% if (x.unread_admin) { %><span class="badge"><%= x.unread_admin %></span><% } %>
+    </a>
+    <% }) %>
+  </aside>
+  <section class="inbox-main">
+    <% if (!t) { %>
+    <div class="inbox-pick"><%- icon('messages-square') %><h2>Pick a conversation</h2><p class="muted">New tickets show up on the left with a red number.</p></div>
+    <% } else { %>
+    <%- include('../partials/chat', { seed: seed, base: '/admin/support/' + t.id + '/messages', me: 'admin', whoName: t.customer_name, whoLine: (topics[t.topic] || topics.other).label + ' · order #' + t.order_id + ' · ' + t.zone, quick: ['Sorry for the delay, your rider is on the way.', 'We are checking with the shop now.', 'The refund went back to your wallet.', 'Thanks for your patience!'] }) %>
+    <div class="row mt" style="gap:10px;flex-wrap:wrap">
+      <form method="post" action="/admin/support/<%= t.id %>/status" class="inline"><input type="hidden" name="status" value="<%= t.status === 'resolved' ? 'open' : 'resolved' %>">
+        <button class="btn <%= t.status === 'resolved' ? 'btn-line' : 'btn-go' %>" type="submit"><%- icon(t.status === 'resolved' ? 'rotate-ccw' : 'circle-check-big') %><%= t.status === 'resolved' ? 'Open again' : 'Mark as solved' %></button></form>
+      <% if (t.rating) { %><span class="chip st-active">Customer rated <%= t.rating %>/5</span><% } %>
+    </div>
+    <div class="panel mt">
+      <div class="panel-head"><div><h2>Order #<%= t.order_id %></h2><p>The parts of the order the customer is asking about.</p></div></div>
+      <% parts.forEach(function (p) { %>
+      <div class="row between small" style="padding:6px 0;border-bottom:1px solid var(--line-2)"><span><b><%= p.business_name %></b> · <%= h.money(Number(p.total_price) + Number(p.delivery_fee)) %><br><span class="muted"><%= p.rider_name ? 'Rider: ' + p.rider_name : 'No rider yet' %></span></span><span class="chip <%= h.statusClass(p.status) %>"><span class="dot"></span><%= p.status %></span></div>
+      <% }) %>
+    </div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/bottom') %>
